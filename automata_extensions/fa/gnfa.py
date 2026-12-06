@@ -19,6 +19,13 @@ class ExtendedGNFA(ExtendedFA, GNFA):
     état final uniques et des transitions totales.
     """
 
+    def _build(self, states, moves, initial_state, final_states):
+        """Non supporté pour un GNFA."""
+        raise NotImplementedError(
+            "La construction d'un GNFA à partir d'une table de transitions "
+            "n'est pas supportée."
+        )
+
     def _restrict(self, keep: Iterable[State]) -> "ExtendedGNFA":
         """Non supporté pour un GNFA."""
         raise NotImplementedError(

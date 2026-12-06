@@ -16,12 +16,16 @@ from automata.fa.gnfa import GNFA
 from automata.fa.nfa import NFA
 
 from .mixins.analyse import AnalyseMixin
+from .mixins.operations import OperationsMixin
+from .mixins.relations import RelationsMixin
+from .mixins.simulation import SimulationMixin
 
 State = Hashable
 Edge = Tuple[Any, Any, Any]  # (état source, symbole ou étiquette, état cible)
+Moves = Dict[Any, Dict[Any, set]]  # état -> symbole -> ensemble d'états
 
 
-class ExtendedFA(AnalyseMixin, FA):
+class ExtendedFA(AnalyseMixin, SimulationMixin, OperationsMixin, RelationsMixin, FA):
     """Automate fini étendu (classe intermédiaire commune).
 
     Cette classe n'est pas instanciée directement : on utilise
@@ -90,9 +94,44 @@ class ExtendedFA(AnalyseMixin, FA):
             graph[dst].add(src)
         return {q: tuple(sorted(s, key=repr)) for q, s in graph.items()}
 
+    def _moves_dict(self) -> Moves:
+        """Table de transitions uniforme : ``état -> symbole -> {cibles}``.
+
+        Même forme pour un DFA et un NFA (ε noté ``''``). Chaque état de
+        l'automate est une clé. Les dictionnaires renvoyés sont des copies
+        modifiables, indépendantes de l'automate.
+        """
+        moves: Moves = {q: {} for q in self.states}
+        for src, symbol, dst in self._edges():
+            moves[src].setdefault(symbol, set()).add(dst)
+        return moves
+
+    def _require_simple(self) -> None:
+        """Lève ``NotImplementedError`` pour un GNFA (étiquettes = regex)."""
+        if isinstance(self, GNFA):
+            raise NotImplementedError(
+                "Cette opération n'est pas supportée pour un GNFA : ses "
+                "transitions sont étiquetées par des expressions régulières."
+            )
+
     # ------------------------------------------------------------------
-    # Point d'extension : reconstruction d'un automate de même type
+    # Points d'extension : reconstruction d'un automate de même type
     # ------------------------------------------------------------------
+    def _build(
+        self,
+        states: Iterable[State],
+        moves: Moves,
+        initial_state: State,
+        final_states: Iterable[State],
+    ) -> "ExtendedFA":
+        """Construit un automate de même type et de même alphabet.
+
+        ``moves`` est une table ``état -> symbole -> {cibles}``. Implémentée
+        dans ``ExtendedDFA`` (au plus une cible par symbole) et
+        ``ExtendedNFA``.
+        """
+        raise NotImplementedError
+
     def _restrict(self, keep: Iterable[State]) -> "ExtendedFA":
         """Construit le sous-automate induit par ``keep``.
 

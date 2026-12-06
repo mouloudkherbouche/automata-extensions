@@ -17,6 +17,24 @@ class ExtendedNFA(ExtendedFA, NFA):
     Les transitions ε sont notées avec la chaîne vide ``''``.
     """
 
+    def _build(self, states, moves, initial_state, final_states) -> "ExtendedNFA":
+        """Construit un NFA à partir d'une table ``état -> symbole -> {cibles}``."""
+        transitions = {
+            q: {
+                symbol: frozenset(targets)
+                for symbol, targets in moves.get(q, {}).items()
+                if targets
+            }
+            for q in states
+        }
+        return ExtendedNFA(
+            states=frozenset(states),
+            input_symbols=self.input_symbols,
+            transitions=transitions,
+            initial_state=initial_state,
+            final_states=frozenset(final_states),
+        )
+
     def _restrict(self, keep: Iterable[State]) -> "ExtendedNFA":
         """Sous-automate induit par ``keep``."""
         keep = frozenset(keep)

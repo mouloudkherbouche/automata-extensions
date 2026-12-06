@@ -38,7 +38,7 @@ class AnalyseMixin:
     # ------------------------------------------------------------------
     # 17-18. Successeurs, prédécesseurs, états atteignables depuis un état
     # ------------------------------------------------------------------
-    def successors(self, state: State) -> FrozenSet[State]:
+    def direct_successors(self, state: State) -> FrozenSet[State]:
         """Calcule les successeurs directs d'un état.
 
         Paramètres
@@ -58,7 +58,7 @@ class AnalyseMixin:
         self._check_state(state)
         return frozenset(self._adjacency()[state])
 
-    def predecessors(self, state: State) -> FrozenSet[State]:
+    def direct_predecessors(self, state: State) -> FrozenSet[State]:
         """Calcule les prédécesseurs directs d'un état (parcours inverse).
 
         Paramètres

@@ -9,15 +9,15 @@ from automata_extensions.fa import ExtendedDFA, ExtendedNFA
 # Successeurs, prédécesseurs, atteignabilité
 # ----------------------------------------------------------------------
 def test_successors_predecessors(dfa_branches):
-    assert dfa_branches.successors("q0") == {"q1", "q2"}
-    assert dfa_branches.successors("q3") == frozenset()
-    assert dfa_branches.predecessors("q3") == {"q1", "q2"}
-    assert dfa_branches.predecessors("q0") == frozenset()
+    assert dfa_branches.direct_successors("q0") == {"q1", "q2"}
+    assert dfa_branches.direct_successors("q3") == frozenset()
+    assert dfa_branches.direct_predecessors("q3") == {"q1", "q2"}
+    assert dfa_branches.direct_predecessors("q0") == frozenset()
 
 
 def test_unknown_state_raises(dfa_poly):
     with pytest.raises(ValueError):
-        dfa_poly.successors("zzz")
+        dfa_poly.direct_successors("zzz")
     with pytest.raises(ValueError):
         dfa_poly.reachable_from("zzz")
 
@@ -141,7 +141,7 @@ def test_induced_subautomaton(dfa_poly):
     sub = dfa_poly.induced_subautomaton({"q0", "q1"})
     assert sub.states == {"q0", "q1"}
     assert sub.final_states == frozenset()
-    assert sub.successors("q1") == frozenset()
+    assert sub.direct_successors("q1") == frozenset()
 
 
 def test_induced_subautomaton_needs_initial_state(dfa_poly):
