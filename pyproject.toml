@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "automata-extensions"
+version = "0.1.0"
+description = "Extension pédagogique de automata-lib : algorithmes sur les automates finis"
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [{ name = "Mouloud Kherbouche" }]
+dependencies = ["automata-lib==9.2.0"]
+
+[tool.setuptools.packages.find]
+include = ["automata_extensions*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
