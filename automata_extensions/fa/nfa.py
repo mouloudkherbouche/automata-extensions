@@ -17,6 +17,28 @@ class ExtendedNFA(ExtendedFA, NFA):
     Les transitions ε sont notées avec la chaîne vide ``''``.
     """
 
+    @classmethod
+    def from_nfa(cls, nfa: NFA) -> "ExtendedNFA":
+        """Convertit un ``NFA`` quelconque de automata-lib en ``ExtendedNFA``.
+
+        Paramètres
+        ----------
+        nfa : un ``automata.fa.nfa.NFA``.
+
+        Retourne
+        --------
+        ExtendedNFA
+            Un nouvel automate identique, qui dispose des méthodes
+            d'extension. ``nfa`` n'est pas modifié.
+        """
+        return cls(
+            states=nfa.states,
+            input_symbols=nfa.input_symbols,
+            transitions=nfa.transitions,
+            initial_state=nfa.initial_state,
+            final_states=nfa.final_states,
+        )
+
     def _build(self, states, moves, initial_state, final_states) -> "ExtendedNFA":
         """Construit un NFA à partir d'une table ``état -> symbole -> {cibles}``."""
         transitions = {

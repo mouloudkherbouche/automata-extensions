@@ -55,6 +55,29 @@ class SimulationMixin:
                     stack.append(p)
         return frozenset(closure)
 
+    def _read_from(self, states: Iterable[State], word: Sequence[Any]) -> FrozenSet[State]:
+        """États atteints en lisant ``word`` depuis un ensemble d'états.
+
+        Applique l'ε-fermeture avant la lecture et après chaque symbole. Le
+        résultat est vide en cas de blocage. Lève ``ValueError`` si un
+        symbole n'est pas dans l'alphabet.
+        """
+        self._require_simple()
+        symbols = tuple(word)
+        for symbol in symbols:
+            if symbol not in self.input_symbols:
+                raise ValueError(f"Symbole hors de l'alphabet : {symbol!r}")
+        moves = self._moves_dict()
+        current = self.epsilon_closure(states)
+        for symbol in symbols:
+            reached = set()
+            for q in current:
+                reached |= moves[q].get(symbol, set())
+            current = self.epsilon_closure(reached)
+            if not current:
+                break
+        return current
+
     def epsilon_closure_of(self, state: State) -> FrozenSet[State]:
         """ε-fermeture d'un seul état (voir :meth:`epsilon_closure`).
 

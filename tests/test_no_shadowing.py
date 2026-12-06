@@ -15,10 +15,12 @@ from automata.fa.nfa import NFA
 from automata_extensions.fa import ExtendedDFA, ExtendedFA, ExtendedGNFA, ExtendedNFA
 from automata_extensions.fa.mixins.analyse import AnalyseMixin
 from automata_extensions.fa.mixins.conversions import ConversionMixin
+from automata_extensions.fa.mixins.langages import LanguageMixin
 from automata_extensions.fa.mixins.minimisation import MinimisationMixin
 from automata_extensions.fa.mixins.operations import OperationsMixin
 from automata_extensions.fa.mixins.relations import RelationsMixin
 from automata_extensions.fa.mixins.simulation import SimulationMixin
+from automata_extensions.fa.mixins.visualisation import VisualisationMixin
 
 # Attribut interne créé automatiquement par ABC : présent partout, sans danger.
 IGNORED = {"_abc_impl"}
@@ -47,6 +49,8 @@ CASES = [
     (RelationsMixin, (DFA, NFA, GNFA, FA)),
     (ConversionMixin, (DFA, NFA, GNFA, FA)),
     (MinimisationMixin, (DFA, NFA, GNFA, FA)),
+    (LanguageMixin, (DFA, NFA, GNFA, FA)),
+    (VisualisationMixin, (DFA, NFA, GNFA, FA)),
     (ExtendedFA, (DFA, NFA, GNFA, FA)),
     (ExtendedDFA, (DFA, FA)),
     (ExtendedNFA, (NFA, FA)),

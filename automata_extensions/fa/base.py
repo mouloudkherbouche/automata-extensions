@@ -17,10 +17,12 @@ from automata.fa.nfa import NFA
 
 from .mixins.analyse import AnalyseMixin
 from .mixins.conversions import ConversionMixin
+from .mixins.langages import LanguageMixin
 from .mixins.minimisation import MinimisationMixin
 from .mixins.operations import OperationsMixin
 from .mixins.relations import RelationsMixin
 from .mixins.simulation import SimulationMixin
+from .mixins.visualisation import VisualisationMixin
 
 State = Hashable
 Edge = Tuple[Any, Any, Any]  # (état source, symbole ou étiquette, état cible)
@@ -34,6 +36,8 @@ class ExtendedFA(
     RelationsMixin,
     ConversionMixin,
     MinimisationMixin,
+    LanguageMixin,
+    VisualisationMixin,
     FA,
 ):
     """Automate fini étendu (classe intermédiaire commune).
