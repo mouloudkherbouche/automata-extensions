@@ -14,6 +14,8 @@ from automata.fa.gnfa import GNFA
 from automata.fa.nfa import NFA
 from automata_extensions.fa import ExtendedDFA, ExtendedFA, ExtendedGNFA, ExtendedNFA
 from automata_extensions.fa.mixins.analyse import AnalyseMixin
+from automata_extensions.fa.mixins.conversions import ConversionMixin
+from automata_extensions.fa.mixins.minimisation import MinimisationMixin
 from automata_extensions.fa.mixins.operations import OperationsMixin
 from automata_extensions.fa.mixins.relations import RelationsMixin
 from automata_extensions.fa.mixins.simulation import SimulationMixin
@@ -43,6 +45,8 @@ CASES = [
     (SimulationMixin, (DFA, NFA, GNFA, FA)),
     (OperationsMixin, (DFA, NFA, GNFA, FA)),
     (RelationsMixin, (DFA, NFA, GNFA, FA)),
+    (ConversionMixin, (DFA, NFA, GNFA, FA)),
+    (MinimisationMixin, (DFA, NFA, GNFA, FA)),
     (ExtendedFA, (DFA, NFA, GNFA, FA)),
     (ExtendedDFA, (DFA, FA)),
     (ExtendedNFA, (NFA, FA)),

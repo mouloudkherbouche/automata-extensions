@@ -16,6 +16,8 @@ from automata.fa.gnfa import GNFA
 from automata.fa.nfa import NFA
 
 from .mixins.analyse import AnalyseMixin
+from .mixins.conversions import ConversionMixin
+from .mixins.minimisation import MinimisationMixin
 from .mixins.operations import OperationsMixin
 from .mixins.relations import RelationsMixin
 from .mixins.simulation import SimulationMixin
@@ -25,7 +27,15 @@ Edge = Tuple[Any, Any, Any]  # (état source, symbole ou étiquette, état cible
 Moves = Dict[Any, Dict[Any, set]]  # état -> symbole -> ensemble d'états
 
 
-class ExtendedFA(AnalyseMixin, SimulationMixin, OperationsMixin, RelationsMixin, FA):
+class ExtendedFA(
+    AnalyseMixin,
+    SimulationMixin,
+    OperationsMixin,
+    RelationsMixin,
+    ConversionMixin,
+    MinimisationMixin,
+    FA,
+):
     """Automate fini étendu (classe intermédiaire commune).
 
     Cette classe n'est pas instanciée directement : on utilise
