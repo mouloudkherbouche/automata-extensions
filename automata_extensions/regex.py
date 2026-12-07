@@ -355,6 +355,16 @@ def star(inner: Regex) -> Regex:
     return Star(inner)
 
 
+def arden_lemma(a: Regex, b: Regex) -> Regex:
+    """Lemme d'Arden : la plus petite solution de ``X = a·X | b`` est ``a*·b``.
+
+    Elle est unique si ``a`` n'est pas nullable (``ε ∉ L(a)``).
+
+    Complexité : O(1) (construction de l'expression).
+    """
+    return concat(star(a), b)
+
+
 def symbol(char: str) -> Regex:
     """Expression réduite à un symbole."""
     if len(char) != 1:

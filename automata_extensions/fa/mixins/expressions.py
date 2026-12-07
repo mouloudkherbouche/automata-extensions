@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from typing import Dict, List, Optional, Sequence, Tuple
 
-from ...regex import EMPTY, EPSILON, Regex, concat, star, symbol, union
+from ...regex import EMPTY, EPSILON, Regex, arden_lemma, concat, star, symbol, union
 from .operations import fresh_state
 
 Equation = Tuple[Dict[object, Regex], Regex]  # (coefficients, terme constant)
@@ -46,9 +46,8 @@ def solve_equation_system(system: System, order: Optional[Sequence] = None) -> D
     for i in (order if order is not None else list(equations)):
         coefs_i, const_i = equations[i]
         loop = coefs_i.pop(i, EMPTY)
-        factor = star(loop)
-        coefs_i = {p: concat(factor, c) for p, c in coefs_i.items()}
-        const_i = concat(factor, const_i)
+        coefs_i = {p: arden_lemma(loop, c) for p, c in coefs_i.items()}
+        const_i = arden_lemma(loop, const_i)
         equations[i] = (coefs_i, const_i)
         for j, (coefs_j, const_j) in list(equations.items()):
             if j == i or i not in coefs_j:

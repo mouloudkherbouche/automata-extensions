@@ -23,6 +23,7 @@ from .mixins.minimisation import MinimisationMixin
 from .mixins.operations import OperationsMixin
 from .mixins.relations import RelationsMixin
 from .mixins.simulation import SimulationMixin
+from .mixins.structure import StructureMixin
 from .mixins.visualisation import VisualisationMixin
 
 State = Hashable
@@ -39,6 +40,7 @@ class ExtendedFA(
     MinimisationMixin,
     LanguageMixin,
     ExpressionMixin,
+    StructureMixin,
     VisualisationMixin,
     FA,
 ):

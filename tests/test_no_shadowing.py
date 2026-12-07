@@ -21,6 +21,7 @@ from automata_extensions.fa.mixins.minimisation import MinimisationMixin
 from automata_extensions.fa.mixins.operations import OperationsMixin
 from automata_extensions.fa.mixins.relations import RelationsMixin
 from automata_extensions.fa.mixins.simulation import SimulationMixin
+from automata_extensions.fa.mixins.structure import StructureMixin
 from automata_extensions.fa.mixins.visualisation import VisualisationMixin
 
 # Attribut interne créé automatiquement par ABC : présent partout, sans danger.
@@ -52,6 +53,7 @@ CASES = [
     (MinimisationMixin, (DFA, NFA, GNFA, FA)),
     (LanguageMixin, (DFA, NFA, GNFA, FA)),
     (ExpressionMixin, (DFA, NFA, GNFA, FA)),
+    (StructureMixin, (DFA, NFA, GNFA, FA)),
     (VisualisationMixin, (DFA, NFA, GNFA, FA)),
     (ExtendedFA, (DFA, NFA, GNFA, FA)),
     (ExtendedDFA, (DFA, FA)),
