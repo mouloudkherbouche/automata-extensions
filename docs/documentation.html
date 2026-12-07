@@ -1,0 +1,2236 @@
+<html><head><meta charset='utf-8'><title>Documentation automata-extensions</title><style>
+@page { size: A4; margin: 18mm; }
+body { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 10.5pt; color: #1b1b1b; line-height: 1.4; }
+h1 { font-size: 22pt; border-bottom: 2px solid #1f4e79; padding-bottom: 4px; color: #1f4e79; }
+h2 { font-size: 16pt; color: #1f4e79; margin-top: 26px; page-break-before: always; }
+h3 { font-size: 12pt; margin: 18px 0 4px 0; font-family: 'DejaVu Sans Mono', monospace; }
+.cover { text-align: center; margin-top: 150px; page-break-after: always; }
+.cover h1 { border: none; font-size: 30pt; }
+.cover p { font-size: 13pt; margin: 6px; }
+.entree { page-break-inside: avoid; margin-bottom: 14px; }
+pre { background: #f4f6f8; border: 1px solid #d5dbe1; border-radius: 4px; padding: 7px 9px;
+      font-family: 'DejaVu Sans Mono', monospace; font-size: 8.6pt; white-space: pre-wrap; margin: 4px 0; }
+pre.doc { background: #fff; border: none; border-left: 3px solid #1f4e79; font-size: 8.6pt; }
+pre.sortie { background: #eef6ee; border-color: #c4dcc4; }
+.etiquette { font-size: 8pt; text-transform: uppercase; color: #666; margin-top: 6px; letter-spacing: .05em; }
+code { font-family: 'DejaVu Sans Mono', monospace; }
+ul.toc { columns: 2; font-size: 10pt; }
+table { border-collapse: collapse; } td, th { border: 1px solid #ccc; padding: 3px 8px; }
+</style></head><body>
+<div class='cover'><h1>automata-extensions</h1><p>Documentation exhaustive</p><p>Extension pédagogique de automata-lib 9.2.0</p><br><p><b>Mouloud Kherbouche</b></p><p>L2 Informatique, Université Grenoble Alpes</p><p>INF 352</p><p>07/12/2026</p></div>
+<h1>Introduction</h1>
+<p><code>automata-extensions</code> enrichit <code>DFA</code>, <code>NFA</code> et <code>GNFA</code> de <code>automata-lib</code> (version 9.2.0, jamais modifiée) par héritage et mixins. Les automates étendus se construisent exactement comme ceux de la bibliothèque.</p>
+<h3>Conventions</h3><ul><li><b>Immuabilité</b> : aucune méthode ne modifie l'automate ; elle retourne un nouvel objet.</li><li><b>Composition</b> : <code>dfa.trim().minimize()</code>, <code>nfa.determinize().minimize()</code>…</li><li><b>Noms</b> : aucun nom ne masque automata-lib (<code>complemented</code>, <code>language_union</code>…).</li><li><b>ε</b> est noté <code>''</code> dans les transitions d'un NFA.</li><li><b>Mots</b> : chaînes de caractères (un caractère par symbole).</li><li><b>Complexité</b> : indiquée dans chaque docstring (n = nombre d'états, |Σ| = taille de l'alphabet).</li></ul>
+<h3>Installation</h3><pre>python -m venv .venv
+.venv\Scripts\activate      (Windows)
+pip install -r requirements.txt
+pip install -e .</pre>
+<p>Chaque exemple ci-dessous est <b>complet</b> : il peut être copié dans un fichier <code>.py</code> et exécuté tel quel. La sortie affichée est celle de l'exécution réelle.</p>
+<h3>Sommaire</h3><ul class='toc'>
+<li>Construction (4)</li>
+<li>Analyse du graphe (9)</li>
+<li>Accessibilité et émondage (8)</li>
+<li>Langage vide ou infini (3)</li>
+<li>Simulation (5)</li>
+<li>Propriétés et opérations de base (8)</li>
+<li>Comparaison d&#x27;automates (7)</li>
+<li>Conversions (5)</li>
+<li>Minimisation (4)</li>
+<li>Opérations sur les langages (7)</li>
+<li>Automate vers expression régulière (4)</li>
+<li>Grammaires, Myhill-Nerode, monoïde (8)</li>
+<li>Visualisation (5)</li>
+<li>Expressions régulières (16)</li>
+<li>Grammaires régulières (17)</li>
+<li>Morphismes (9)</li>
+<li>Monoïde syntaxique (12)</li>
+</ul>
+<h2>Construction</h2>
+<div class='entree'><h3>ExtendedDFA</h3><pre class='doc'>DFA étendu. Se construit exactement comme ``automata.fa.dfa.DFA``.
+
+Pour manipuler un automate partiel (transitions manquantes), passer
+``allow_partial=True`` au constructeur.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+dfa = ExtendedDFA(
+    states={&quot;q0&quot;, &quot;q1&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: &quot;q1&quot;, &quot;b&quot;: &quot;q0&quot;}, &quot;q1&quot;: {&quot;a&quot;: &quot;q1&quot;, &quot;b&quot;: &quot;q0&quot;}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q1&quot;},
+)
+print(dfa.accepts_word(&quot;ba&quot;))  # True : se termine par a</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True</pre></div>
+<div class='entree'><h3>from_dfa(dfa: DFA) -&gt; &quot;ExtendedDFA&quot;</h3><pre class='doc'>Convertit un ``DFA`` quelconque de automata-lib en ``ExtendedDFA``.
+
+Paramètres
+----------
+dfa : un ``automata.fa.dfa.DFA`` (complet ou partiel).
+
+Retourne
+--------
+ExtendedDFA
+    Un nouvel automate identique, qui dispose des méthodes
+    d&#x27;extension. ``dfa`` n&#x27;est pas modifié.</pre><div class='etiquette'>Exemple</div><pre>from automata.fa.dfa import DFA
+from automata_extensions.fa import ExtendedDFA
+
+simple = DFA(
+    states={&quot;q0&quot;, &quot;q1&quot;}, input_symbols={&quot;a&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: &quot;q1&quot;}, &quot;q1&quot;: {&quot;a&quot;: &quot;q1&quot;}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q1&quot;},
+)
+dfa = ExtendedDFA.from_dfa(simple)
+print(dfa.is_complete())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True</pre></div>
+<div class='entree'><h3>ExtendedNFA</h3><pre class='doc'>NFA étendu. Se construit exactement comme ``automata.fa.nfa.NFA``.
+
+Les transitions ε sont notées avec la chaîne vide ``&#x27;&#x27;``.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedNFA
+
+nfa = ExtendedNFA(
+    states={&quot;q0&quot;, &quot;q1&quot;}, input_symbols={&quot;a&quot;},
+    transitions={&quot;q0&quot;: {&quot;&quot;: {&quot;q1&quot;}}, &quot;q1&quot;: {&quot;a&quot;: {&quot;q1&quot;}}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q1&quot;},
+)
+print(nfa.accepts_word(&quot;aa&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True</pre></div>
+<div class='entree'><h3>from_nfa(nfa: NFA) -&gt; &quot;ExtendedNFA&quot;</h3><pre class='doc'>Convertit un ``NFA`` quelconque de automata-lib en ``ExtendedNFA``.
+
+Paramètres
+----------
+nfa : un ``automata.fa.nfa.NFA``.
+
+Retourne
+--------
+ExtendedNFA
+    Un nouvel automate identique, qui dispose des méthodes
+    d&#x27;extension. ``nfa`` n&#x27;est pas modifié.</pre><div class='etiquette'>Exemple</div><pre>from automata.fa.nfa import NFA
+from automata_extensions.fa import ExtendedNFA
+
+simple = NFA(
+    states={&quot;q0&quot;, &quot;q1&quot;}, input_symbols={&quot;a&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: {&quot;q0&quot;, &quot;q1&quot;}}, &quot;q1&quot;: {}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q1&quot;},
+)
+nfa = ExtendedNFA.from_nfa(simple)
+print(nfa.is_deterministic())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>False</pre></div>
+<h2>Analyse du graphe</h2>
+<div class='entree'><h3>direct_successors(state: State) -&gt; FrozenSet[State]</h3><pre class='doc'>Calcule les successeurs directs d&#x27;un état.
+
+Paramètres
+----------
+state : état de l&#x27;automate.
+
+Retourne
+--------
+frozenset
+    États ``p`` tels qu&#x27;une transition ``state -&gt; p`` existe
+    (transitions ε comprises).
+
+Complexité
+----------
+O(|E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA partiel : q0 -a-&gt; q1 -b-&gt; q2, boucle « a » sur q2
+partiel = ExtendedDFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: &quot;q1&quot;}, &quot;q1&quot;: {&quot;b&quot;: &quot;q2&quot;}, &quot;q2&quot;: {&quot;a&quot;: &quot;q2&quot;}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;}, allow_partial=True,
+)
+
+print(partiel.direct_successors(&quot;q0&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>frozenset({&#x27;q1&#x27;})</pre></div>
+<div class='entree'><h3>direct_predecessors(state: State) -&gt; FrozenSet[State]</h3><pre class='doc'>Calcule les prédécesseurs directs d&#x27;un état (parcours inverse).
+
+Paramètres
+----------
+state : état de l&#x27;automate.
+
+Retourne
+--------
+frozenset
+    États ``p`` tels qu&#x27;une transition ``p -&gt; state`` existe.
+
+Complexité
+----------
+O(|E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA partiel : q0 -a-&gt; q1 -b-&gt; q2, boucle « a » sur q2
+partiel = ExtendedDFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: &quot;q1&quot;}, &quot;q1&quot;: {&quot;b&quot;: &quot;q2&quot;}, &quot;q2&quot;: {&quot;a&quot;: &quot;q2&quot;}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;}, allow_partial=True,
+)
+
+print(partiel.direct_predecessors(&quot;q2&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>frozenset({&#x27;q1&#x27;, &#x27;q2&#x27;})</pre></div>
+<div class='entree'><h3>reachable_from(state: State) -&gt; FrozenSet[State]</h3><pre class='doc'>Calcule les états atteignables depuis ``state`` (BFS).
+
+``state`` fait partie du résultat (chemin de longueur 0).
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA partiel : q0 -a-&gt; q1 -b-&gt; q2, boucle « a » sur q2
+partiel = ExtendedDFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: &quot;q1&quot;}, &quot;q1&quot;: {&quot;b&quot;: &quot;q2&quot;}, &quot;q2&quot;: {&quot;a&quot;: &quot;q2&quot;}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;}, allow_partial=True,
+)
+
+print(sorted(partiel.reachable_from(&quot;q1&quot;)))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>[&#x27;q1&#x27;, &#x27;q2&#x27;]</pre></div>
+<div class='entree'><h3>dfs_recursive(start: Optional[State] = None) -&gt; Tuple[State, ...]</h3><pre class='doc'>Parcours en profondeur (DFS) récursif.
+
+Paramètres
+----------
+start : état de départ (par défaut l&#x27;état initial).
+
+Retourne
+--------
+tuple
+    États dans l&#x27;ordre de première visite. Les successeurs sont
+    explorés dans l&#x27;ordre trié, ce qui rend le résultat reproductible.
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA partiel : q0 -a-&gt; q1 -b-&gt; q2, boucle « a » sur q2
+partiel = ExtendedDFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: &quot;q1&quot;}, &quot;q1&quot;: {&quot;b&quot;: &quot;q2&quot;}, &quot;q2&quot;: {&quot;a&quot;: &quot;q2&quot;}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;}, allow_partial=True,
+)
+
+print(partiel.dfs_recursive())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>(&#x27;q0&#x27;, &#x27;q1&#x27;, &#x27;q2&#x27;)</pre></div>
+<div class='entree'><h3>dfs_iterative(start: Optional[State] = None) -&gt; Tuple[State, ...]</h3><pre class='doc'>Parcours en profondeur (DFS) itératif, à l&#x27;aide d&#x27;une pile.
+
+Donne le même ordre que :meth:`dfs_recursive`.
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA partiel : q0 -a-&gt; q1 -b-&gt; q2, boucle « a » sur q2
+partiel = ExtendedDFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: &quot;q1&quot;}, &quot;q1&quot;: {&quot;b&quot;: &quot;q2&quot;}, &quot;q2&quot;: {&quot;a&quot;: &quot;q2&quot;}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;}, allow_partial=True,
+)
+
+print(partiel.dfs_iterative(&quot;q1&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>(&#x27;q1&#x27;, &#x27;q2&#x27;)</pre></div>
+<div class='entree'><h3>bfs_order(start: Optional[State] = None) -&gt; Tuple[State, ...]</h3><pre class='doc'>Parcours en largeur (BFS), à l&#x27;aide d&#x27;une file.
+
+Retourne
+--------
+tuple
+    États dans l&#x27;ordre de découverte, niveau par niveau.
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA partiel : q0 -a-&gt; q1 -b-&gt; q2, boucle « a » sur q2
+partiel = ExtendedDFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: &quot;q1&quot;}, &quot;q1&quot;: {&quot;b&quot;: &quot;q2&quot;}, &quot;q2&quot;: {&quot;a&quot;: &quot;q2&quot;}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;}, allow_partial=True,
+)
+
+print(partiel.bfs_order())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>(&#x27;q0&#x27;, &#x27;q1&#x27;, &#x27;q2&#x27;)</pre></div>
+<div class='entree'><h3>strongly_connected_components() -&gt; FrozenSet[FrozenSet[State]]</h3><pre class='doc'>Calcule les composantes fortement connexes (algorithme de Kosaraju).
+
+1. Un premier DFS sur le graphe donne l&#x27;ordre de fin de visite.
+2. Un second parcours du graphe renversé, dans l&#x27;ordre inverse de
+   fin de visite, extrait une composante par racine.
+
+Retourne
+--------
+frozenset de frozenset
+    Chaque composante est un ensemble d&#x27;états mutuellement
+    atteignables.
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA partiel : q0 -a-&gt; q1 -b-&gt; q2, boucle « a » sur q2
+partiel = ExtendedDFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: &quot;q1&quot;}, &quot;q1&quot;: {&quot;b&quot;: &quot;q2&quot;}, &quot;q2&quot;: {&quot;a&quot;: &quot;q2&quot;}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;}, allow_partial=True,
+)
+
+print(sorted(map(sorted, partiel.strongly_connected_components())))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>[[&#x27;q0&#x27;], [&#x27;q1&#x27;], [&#x27;q2&#x27;]]</pre></div>
+<div class='entree'><h3>has_cycle() -&gt; bool</h3><pre class='doc'>Teste l&#x27;existence d&#x27;un cycle dans le graphe de l&#x27;automate.
+
+Un cycle est détecté par une arête de retour lors d&#x27;un DFS. Les
+cycles de transitions ε comptent comme des cycles du graphe.
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA partiel : q0 -a-&gt; q1 -b-&gt; q2, boucle « a » sur q2
+partiel = ExtendedDFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: &quot;q1&quot;}, &quot;q1&quot;: {&quot;b&quot;: &quot;q2&quot;}, &quot;q2&quot;: {&quot;a&quot;: &quot;q2&quot;}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;}, allow_partial=True,
+)
+
+print(partiel.has_cycle())  # boucle sur q2</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True</pre></div>
+<div class='entree'><h3>has_cycle_from(state: State) -&gt; bool</h3><pre class='doc'>Teste l&#x27;existence d&#x27;un cycle accessible depuis ``state``.
+
+Le DFS est restreint au sous-graphe accessible depuis ``state``.
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA partiel : q0 -a-&gt; q1 -b-&gt; q2, boucle « a » sur q2
+partiel = ExtendedDFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: &quot;q1&quot;}, &quot;q1&quot;: {&quot;b&quot;: &quot;q2&quot;}, &quot;q2&quot;: {&quot;a&quot;: &quot;q2&quot;}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;}, allow_partial=True,
+)
+
+print(partiel.has_cycle_from(&quot;q0&quot;), partiel.has_cycle_from(&quot;q1&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True True</pre></div>
+<h2>Accessibilité et émondage</h2>
+<div class='entree'><h3>accessible_states() -&gt; FrozenSet[State]</h3><pre class='doc'>Calcule les états accessibles depuis l&#x27;état initial.
+
+Retourne
+--------
+frozenset
+    États atteignables par au moins un chemin depuis l&#x27;état initial
+    (l&#x27;état initial lui-même est accessible).
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA partiel : q0 -a-&gt; q1 -b-&gt; q2, boucle « a » sur q2
+partiel = ExtendedDFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: &quot;q1&quot;}, &quot;q1&quot;: {&quot;b&quot;: &quot;q2&quot;}, &quot;q2&quot;: {&quot;a&quot;: &quot;q2&quot;}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;}, allow_partial=True,
+)
+
+print(sorted(partiel.accessible_states()))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>[&#x27;q0&#x27;, &#x27;q1&#x27;, &#x27;q2&#x27;]</pre></div>
+<div class='entree'><h3>is_accessible_state(state: State) -&gt; bool</h3><pre class='doc'>Teste si ``state`` est accessible (appartient à l&#x27;ensemble des
+états accessibles).
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA partiel : q0 -a-&gt; q1 -b-&gt; q2, boucle « a » sur q2
+partiel = ExtendedDFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: &quot;q1&quot;}, &quot;q1&quot;: {&quot;b&quot;: &quot;q2&quot;}, &quot;q2&quot;: {&quot;a&quot;: &quot;q2&quot;}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;}, allow_partial=True,
+)
+
+print(partiel.is_accessible_state(&quot;q2&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True</pre></div>
+<div class='entree'><h3>coaccessible_states() -&gt; FrozenSet[State]</h3><pre class='doc'>Calcule les états coaccessibles.
+
+Un état est coaccessible si un état final est atteignable depuis lui.
+Parcours du graphe renversé depuis les états finaux.
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA partiel : q0 -a-&gt; q1 -b-&gt; q2, boucle « a » sur q2
+partiel = ExtendedDFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: &quot;q1&quot;}, &quot;q1&quot;: {&quot;b&quot;: &quot;q2&quot;}, &quot;q2&quot;: {&quot;a&quot;: &quot;q2&quot;}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;}, allow_partial=True,
+)
+
+print(sorted(partiel.coaccessible_states()))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>[&#x27;q0&#x27;, &#x27;q1&#x27;, &#x27;q2&#x27;]</pre></div>
+<div class='entree'><h3>is_coaccessible_state(state: State) -&gt; bool</h3><pre class='doc'>Teste si ``state`` est coaccessible.
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA partiel : q0 -a-&gt; q1 -b-&gt; q2, boucle « a » sur q2
+partiel = ExtendedDFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: &quot;q1&quot;}, &quot;q1&quot;: {&quot;b&quot;: &quot;q2&quot;}, &quot;q2&quot;: {&quot;a&quot;: &quot;q2&quot;}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;}, allow_partial=True,
+)
+
+print(partiel.is_coaccessible_state(&quot;q0&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True</pre></div>
+<div class='entree'><h3>useful_states() -&gt; FrozenSet[State]</h3><pre class='doc'>Calcule les états utiles : accessibles et coaccessibles.
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA partiel : q0 -a-&gt; q1 -b-&gt; q2, boucle « a » sur q2
+partiel = ExtendedDFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: &quot;q1&quot;}, &quot;q1&quot;: {&quot;b&quot;: &quot;q2&quot;}, &quot;q2&quot;: {&quot;a&quot;: &quot;q2&quot;}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;}, allow_partial=True,
+)
+
+print(sorted(partiel.useful_states()))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>[&#x27;q0&#x27;, &#x27;q1&#x27;, &#x27;q2&#x27;]</pre></div>
+<div class='entree'><h3>trim()</h3><pre class='doc'>Émonde l&#x27;automate : supprime les états non utiles.
+
+L&#x27;état initial est toujours conservé pour que l&#x27;automate reste
+valide (si le langage est vide, il ne reste que l&#x27;état initial).
+Le résultat peut être un automate partiel. ``self`` n&#x27;est pas modifié.
+
+Retourne
+--------
+Un nouvel automate du même type, reconnaissant le même langage.
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA partiel : q0 -a-&gt; q1 -b-&gt; q2, boucle « a » sur q2
+partiel = ExtendedDFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: &quot;q1&quot;}, &quot;q1&quot;: {&quot;b&quot;: &quot;q2&quot;}, &quot;q2&quot;: {&quot;a&quot;: &quot;q2&quot;}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;}, allow_partial=True,
+)
+
+avec_puits = partiel.complete()          # ajoute un état puits
+emonde = avec_puits.trim()               # le supprime
+print(sorted(avec_puits.states), &quot;-&gt;&quot;, sorted(emonde.states))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>[&#x27;q0&#x27;, &#x27;q1&#x27;, &#x27;q2&#x27;, &#x27;sink&#x27;] -&gt; [&#x27;q0&#x27;, &#x27;q1&#x27;, &#x27;q2&#x27;]</pre></div>
+<div class='entree'><h3>is_trim() -&gt; bool</h3><pre class='doc'>Teste si l&#x27;automate est émondé (tous ses états sont utiles).
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA partiel : q0 -a-&gt; q1 -b-&gt; q2, boucle « a » sur q2
+partiel = ExtendedDFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: &quot;q1&quot;}, &quot;q1&quot;: {&quot;b&quot;: &quot;q2&quot;}, &quot;q2&quot;: {&quot;a&quot;: &quot;q2&quot;}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;}, allow_partial=True,
+)
+
+print(partiel.is_trim(), partiel.complete().is_trim())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True False</pre></div>
+<div class='entree'><h3>induced_subautomaton(states: Iterable[State])</h3><pre class='doc'>Extrait le sous-automate induit par un ensemble d&#x27;états.
+
+Seules les transitions dont les deux extrémités sont dans
+``states`` sont conservées.
+
+Paramètres
+----------
+states : sous-ensemble des états, contenant l&#x27;état initial.
+
+Lève
+----
+ValueError
+    Si un état est inconnu ou si l&#x27;état initial est absent.
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA partiel : q0 -a-&gt; q1 -b-&gt; q2, boucle « a » sur q2
+partiel = ExtendedDFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: &quot;q1&quot;}, &quot;q1&quot;: {&quot;b&quot;: &quot;q2&quot;}, &quot;q2&quot;: {&quot;a&quot;: &quot;q2&quot;}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;}, allow_partial=True,
+)
+
+sous = partiel.induced_subautomaton({&quot;q0&quot;, &quot;q1&quot;})
+print(sorted(sous.states), sous.accepts_word(&quot;ab&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>[&#x27;q0&#x27;, &#x27;q1&#x27;] False</pre></div>
+<h2>Langage vide ou infini</h2>
+<div class='entree'><h3>is_empty() -&gt; bool</h3><pre class='doc'>Décide si le langage reconnu est vide.
+
+Le langage est vide si et seulement si aucun état final n&#x27;est
+accessible depuis l&#x27;état initial.
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA partiel : q0 -a-&gt; q1 -b-&gt; q2, boucle « a » sur q2
+partiel = ExtendedDFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: &quot;q1&quot;}, &quot;q1&quot;: {&quot;b&quot;: &quot;q2&quot;}, &quot;q2&quot;: {&quot;a&quot;: &quot;q2&quot;}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;}, allow_partial=True,
+)
+
+print(partiel.is_empty())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>False</pre></div>
+<div class='entree'><h3>is_infinite() -&gt; bool</h3><pre class='doc'>Décide si le langage reconnu est infini.
+
+Le langage est infini si et seulement s&#x27;il existe un cycle qui est à
+la fois accessible et coaccessible et qui consomme au moins un
+symbole. Un cycle composé uniquement de transitions ε ne rend donc
+pas le langage infini.
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA partiel : q0 -a-&gt; q1 -b-&gt; q2, boucle « a » sur q2
+partiel = ExtendedDFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: &quot;q1&quot;}, &quot;q1&quot;: {&quot;b&quot;: &quot;q2&quot;}, &quot;q2&quot;: {&quot;a&quot;: &quot;q2&quot;}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;}, allow_partial=True,
+)
+
+print(partiel.is_infinite())  # ab a*</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True</pre></div>
+<div class='entree'><h3>is_finite() -&gt; bool</h3><pre class='doc'>Décide si le langage reconnu est fini (négation de ``is_infinite``).
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA partiel : q0 -a-&gt; q1 -b-&gt; q2, boucle « a » sur q2
+partiel = ExtendedDFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: &quot;q1&quot;}, &quot;q1&quot;: {&quot;b&quot;: &quot;q2&quot;}, &quot;q2&quot;: {&quot;a&quot;: &quot;q2&quot;}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;}, allow_partial=True,
+)
+
+print(partiel.is_finite())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>False</pre></div>
+<h2>Simulation</h2>
+<div class='entree'><h3>epsilon_closure(states: Iterable[State]) -&gt; FrozenSet[State]</h3><pre class='doc'>Calcule l&#x27;ε-fermeture d&#x27;un ensemble d&#x27;états.
+
+C&#x27;est l&#x27;ensemble des états atteignables depuis ``states`` en ne
+suivant que des ε-transitions (le chemin vide compte : chaque état
+de départ appartient à sa fermeture). Pour un DFA, la fermeture d&#x27;un
+ensemble est l&#x27;ensemble lui-même.
+
+Paramètres
+----------
+states : itérable d&#x27;états de l&#x27;automate.
+
+Lève
+----
+ValueError
+    Si un état est inconnu.
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedNFA
+
+# NFA avec ε-transition (&#x27;&#x27; désigne ε) : a* b
+nfa = ExtendedNFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;&quot;: {&quot;q1&quot;}, &quot;a&quot;: {&quot;q0&quot;}}, &quot;q1&quot;: {&quot;b&quot;: {&quot;q2&quot;}}, &quot;q2&quot;: {}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;},
+)
+
+print(sorted(nfa.epsilon_closure({&quot;q0&quot;})))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>[&#x27;q0&#x27;, &#x27;q1&#x27;]</pre></div>
+<div class='entree'><h3>epsilon_closure_of(state: State) -&gt; FrozenSet[State]</h3><pre class='doc'>ε-fermeture d&#x27;un seul état (voir :meth:`epsilon_closure`).
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedNFA
+
+# NFA avec ε-transition (&#x27;&#x27; désigne ε) : a* b
+nfa = ExtendedNFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;&quot;: {&quot;q1&quot;}, &quot;a&quot;: {&quot;q0&quot;}}, &quot;q1&quot;: {&quot;b&quot;: {&quot;q2&quot;}}, &quot;q2&quot;: {}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;},
+)
+
+print(sorted(nfa.epsilon_closure_of(&quot;q0&quot;)))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>[&#x27;q0&#x27;, &#x27;q1&#x27;]</pre></div>
+<div class='entree'><h3>trace(word: Sequence[Any]) -&gt; Tuple[FrozenSet[State], ...]</h3><pre class='doc'>Calcule la trace d&#x27;exécution d&#x27;un mot.
+
+La trace contient l&#x27;ensemble des états actifs (après ε-fermeture)
+avant la lecture et après chaque symbole. Pour un DFA, chaque
+ensemble est un singleton. Si plus aucun état n&#x27;est actif (blocage),
+la lecture s&#x27;arrête et le dernier ensemble de la trace est vide.
+
+Paramètres
+----------
+word : chaîne (un symbole par caractère) ou séquence de symboles.
+
+Retourne
+--------
+tuple de frozenset
+    Éléments d&#x27;indice 0 à ``len(word)`` au plus.
+
+Lève
+----
+ValueError
+    Si un symbole n&#x27;appartient pas à l&#x27;alphabet.
+
+Complexité
+----------
+O(|word| * (|Q| + |E|))</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedNFA
+
+# NFA avec ε-transition (&#x27;&#x27; désigne ε) : a* b
+nfa = ExtendedNFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;&quot;: {&quot;q1&quot;}, &quot;a&quot;: {&quot;q0&quot;}}, &quot;q1&quot;: {&quot;b&quot;: {&quot;q2&quot;}}, &quot;q2&quot;: {}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;},
+)
+
+print(nfa.trace(&quot;ab&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>(frozenset({&#x27;q1&#x27;, &#x27;q0&#x27;}), frozenset({&#x27;q1&#x27;, &#x27;q0&#x27;}), frozenset({&#x27;q2&#x27;}))</pre></div>
+<div class='entree'><h3>accepts_word(word: Sequence[Any]) -&gt; bool</h3><pre class='doc'>Décide si l&#x27;automate reconnaît ``word`` (simulation).
+
+Le mot est accepté si, après lecture complète, l&#x27;un des états actifs
+est final. Équivalent de ``accepts_input`` de automata-lib, mais
+écrit à partir de :meth:`trace` (donc lisible et pédagogique).
+
+Complexité
+----------
+O(|word| * (|Q| + |E|))</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+print(dfa.accepts_word(&quot;abab&quot;), dfa.accepts_word(&quot;ab&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True False</pre></div>
+<div class='entree'><h3>run(word: Sequence[Any]) -&gt; str</h3><pre class='doc'>Décrit l&#x27;exécution d&#x27;un mot sous forme de texte.
+
+Exemple : ``q0 → q1 → q2 → accept``. Pour un automate
+non déterministe, les ensembles d&#x27;états actifs sont affichés entre
+accolades. ``∅`` indique un blocage.
+
+Complexité
+----------
+O(|word| * (|Q| + |E|))</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+print(dfa.run(&quot;aab&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>e → o → e → e → accept</pre></div>
+<h2>Propriétés et opérations de base</h2>
+<div class='entree'><h3>is_deterministic() -&gt; bool</h3><pre class='doc'>Teste si l&#x27;automate est déterministe.
+
+Vrai si aucun état n&#x27;a deux transitions de même symbole et si
+aucune transition ε n&#x27;existe. Un automate partiel peut être
+déterministe (il n&#x27;est alors pas complet).
+
+Complexité
+----------
+O(|E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedNFA
+
+# NFA avec ε-transition (&#x27;&#x27; désigne ε) : a* b
+nfa = ExtendedNFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;&quot;: {&quot;q1&quot;}, &quot;a&quot;: {&quot;q0&quot;}}, &quot;q1&quot;: {&quot;b&quot;: {&quot;q2&quot;}}, &quot;q2&quot;: {}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;},
+)
+
+from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+print(nfa.is_deterministic(), dfa.is_deterministic())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>False True</pre></div>
+<div class='entree'><h3>is_complete() -&gt; bool</h3><pre class='doc'>Teste si chaque état possède une transition pour chaque symbole.
+
+Complexité
+----------
+O(|Q| * |Σ|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA partiel : q0 -a-&gt; q1 -b-&gt; q2, boucle « a » sur q2
+partiel = ExtendedDFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: &quot;q1&quot;}, &quot;q1&quot;: {&quot;b&quot;: &quot;q2&quot;}, &quot;q2&quot;: {&quot;a&quot;: &quot;q2&quot;}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;}, allow_partial=True,
+)
+
+print(partiel.is_complete(), partiel.complete().is_complete())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>False True</pre></div>
+<div class='entree'><h3>complete(sink_name: str = sink)</h3><pre class='doc'>Complète l&#x27;automate avec un état puits.
+
+Toute transition manquante est redirigée vers un nouvel état non
+final qui boucle sur tous les symboles. Si l&#x27;automate est déjà
+complet, aucun état n&#x27;est ajouté. Le langage est inchangé.
+
+Paramètres
+----------
+sink_name : nom souhaité pour le puits (modifié s&#x27;il est déjà pris).
+
+Retourne
+--------
+Un nouvel automate du même type.
+
+Complexité
+----------
+O(|Q| * |Σ|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA partiel : q0 -a-&gt; q1 -b-&gt; q2, boucle « a » sur q2
+partiel = ExtendedDFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: &quot;q1&quot;}, &quot;q1&quot;: {&quot;b&quot;: &quot;q2&quot;}, &quot;q2&quot;: {&quot;a&quot;: &quot;q2&quot;}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;}, allow_partial=True,
+)
+
+complet = partiel.complete(sink_name=&quot;puits&quot;)
+print(sorted(complet.states))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>[&#x27;puits&#x27;, &#x27;q0&#x27;, &#x27;q1&#x27;, &#x27;q2&#x27;]</pre></div>
+<div class='entree'><h3>complemented()</h3><pre class='doc'>Construit l&#x27;automate du langage complémentaire ``Σ* \ L``.
+
+On complète d&#x27;abord l&#x27;automate (oublier cette étape est l&#x27;erreur
+classique), puis on échange états finaux et non finaux. Disponible
+pour les DFA ; un NFA doit être déterminisé au préalable.
+
+Complexité
+----------
+O(|Q| * |Σ|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+c = dfa.complemented()
+print(dfa.accepts_word(&quot;a&quot;), c.accepts_word(&quot;a&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>False True</pre></div>
+<div class='entree'><h3>product(other, accept: str = and)</h3><pre class='doc'>Construit l&#x27;automate produit avec ``other`` (DFA).
+
+Seules les paires d&#x27;états accessibles sont construites (parcours en
+largeur depuis le couple des états initiaux). Les deux automates
+sont d&#x27;abord complétés ; ils doivent avoir le même alphabet.
+
+Paramètres
+----------
+other : DFA de automata-lib (ou ``ExtendedDFA``).
+accept : règle d&#x27;acceptation d&#x27;une paire ``(p, q)`` :
+    ``&quot;and&quot;`` (intersection), ``&quot;or&quot;`` (union), ``&quot;diff&quot;``
+    (``L(self) \ L(other)``) ou ``&quot;xor&quot;`` (différence symétrique).
+
+Retourne
+--------
+ExtendedDFA
+    Ses états sont des couples ``(état de self, état de other)``.
+
+Lève
+----
+ValueError
+    Si les alphabets diffèrent ou si ``accept`` est inconnu.
+
+Complexité
+----------
+O(|Q1| * |Q2| * |Σ|) au pire, souvent beaucoup moins.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+from automata_extensions.fa import ExtendedDFA
+
+# DFA : nombre de « a » multiple de 3
+autre = ExtendedDFA(
+    states={&quot;0&quot;, &quot;1&quot;, &quot;2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;0&quot;: {&quot;a&quot;: &quot;1&quot;, &quot;b&quot;: &quot;0&quot;}, &quot;1&quot;: {&quot;a&quot;: &quot;2&quot;, &quot;b&quot;: &quot;1&quot;},
+                 &quot;2&quot;: {&quot;a&quot;: &quot;0&quot;, &quot;b&quot;: &quot;2&quot;}},
+    initial_state=&quot;0&quot;, final_states={&quot;0&quot;},
+)
+
+p = dfa.product(autre, accept=&quot;and&quot;)   # « and », « or », « diff » ou « xor »
+print(p.accepts_word(&quot;aaaaaa&quot;), p.accepts_word(&quot;aaa&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True False</pre></div>
+<div class='entree'><h3>mirror()</h3><pre class='doc'>Construit un automate reconnaissant le langage miroir.
+
+On inverse toutes les transitions. Les anciens états finaux
+deviennent initiaux : comme un NFA n&#x27;a qu&#x27;un état initial, on
+ajoute un état initial avec des ε-transitions vers eux. L&#x27;ancien
+état initial devient l&#x27;unique état final.
+
+Retourne
+--------
+ExtendedNFA
+    Un NFA (avec ε-transitions), même si ``self`` est un DFA.
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA partiel : q0 -a-&gt; q1 -b-&gt; q2, boucle « a » sur q2
+partiel = ExtendedDFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: &quot;q1&quot;}, &quot;q1&quot;: {&quot;b&quot;: &quot;q2&quot;}, &quot;q2&quot;: {&quot;a&quot;: &quot;q2&quot;}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;}, allow_partial=True,
+)
+
+miroir = partiel.mirror()
+print(miroir.accepts_word(&quot;ba&quot;), miroir.accepts_word(&quot;ab&quot;))   # mot lu à l&#x27;envers</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True False</pre></div>
+<div class='entree'><h3>is_prefix_closed() -&gt; bool</h3><pre class='doc'>Teste si le langage reconnu est préfixe-clos (DFA).
+
+Un langage est préfixe-clos si tout préfixe d&#x27;un mot du langage
+appartient au langage. Pour un DFA, c&#x27;est équivalent à : tous les
+états utiles sont finals (le langage vide est préfixe-clos).
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+print(dfa.is_prefix_closed())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>False</pre></div>
+<div class='entree'><h3>largest_prefix_closed_sublanguage()</h3><pre class='doc'>Construit l&#x27;automate du plus grand sous-langage préfixe-clos (DFA).
+
+On garde les mots dont *tous* les préfixes sont dans le langage :
+on parcourt l&#x27;automate depuis l&#x27;état initial en ne traversant que
+des états finals, et on supprime les transitions qui en sortent. Si
+l&#x27;état initial n&#x27;est pas final, le résultat est le langage vide.
+
+Retourne
+--------
+ExtendedDFA
+    Un DFA partiel dont tous les états sont finals (sauf s&#x27;il
+    reconnaît le langage vide).
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+sous = dfa.largest_prefix_closed_sublanguage()
+print(sous.accepts_word(&quot;bb&quot;), sous.accepts_word(&quot;aa&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True False</pre></div>
+<h2>Comparaison d&#x27;automates</h2>
+<div class='entree'><h3>language_subset(other) -&gt; bool</h3><pre class='doc'>Teste l&#x27;inclusion ``L(self) ⊆ L(other)``.
+
+``L1 ⊆ L2`` si et seulement si ``L1 ∩ complément(L2)`` est vide :
+on cherche une paire accessible (final, non final).
+
+Paramètres
+----------
+other : DFA de automata-lib (ou ``ExtendedDFA``), même alphabet.
+
+Complexité
+----------
+O(|Q1| * |Q2| * |Σ|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+from automata_extensions.fa import ExtendedDFA
+
+# DFA : nombre de « a » multiple de 3
+autre = ExtendedDFA(
+    states={&quot;0&quot;, &quot;1&quot;, &quot;2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;0&quot;: {&quot;a&quot;: &quot;1&quot;, &quot;b&quot;: &quot;0&quot;}, &quot;1&quot;: {&quot;a&quot;: &quot;2&quot;, &quot;b&quot;: &quot;1&quot;},
+                 &quot;2&quot;: {&quot;a&quot;: &quot;0&quot;, &quot;b&quot;: &quot;2&quot;}},
+    initial_state=&quot;0&quot;, final_states={&quot;0&quot;},
+)
+
+print(dfa.language_subset(autre), dfa.language_subset(dfa.minimize()))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>False True</pre></div>
+<div class='entree'><h3>language_equals(other) -&gt; bool</h3><pre class='doc'>Teste l&#x27;égalité des langages (``L(self) = L(other)``).
+
+Les deux automates sont équivalents s&#x27;il n&#x27;existe aucune paire
+accessible dont un seul état est final.
+
+Complexité
+----------
+O(|Q1| * |Q2| * |Σ|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA non minimal (4 états) : nombre de « a » congru à 0 ou 2 modulo 4
+redondant = ExtendedDFA(
+    states={&quot;s0&quot;, &quot;s1&quot;, &quot;s2&quot;, &quot;s3&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;s0&quot;: {&quot;a&quot;: &quot;s1&quot;, &quot;b&quot;: &quot;s0&quot;}, &quot;s1&quot;: {&quot;a&quot;: &quot;s2&quot;, &quot;b&quot;: &quot;s1&quot;},
+                 &quot;s2&quot;: {&quot;a&quot;: &quot;s3&quot;, &quot;b&quot;: &quot;s2&quot;}, &quot;s3&quot;: {&quot;a&quot;: &quot;s0&quot;, &quot;b&quot;: &quot;s3&quot;}},
+    initial_state=&quot;s0&quot;, final_states={&quot;s0&quot;, &quot;s2&quot;},
+)
+
+print(redondant.language_equals(redondant.minimize()))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True</pre></div>
+<div class='entree'><h3>is_equivalent(other) -&gt; bool</h3><pre class='doc'>Synonyme de :meth:`language_equals` (automates équivalents).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA non minimal (4 états) : nombre de « a » congru à 0 ou 2 modulo 4
+redondant = ExtendedDFA(
+    states={&quot;s0&quot;, &quot;s1&quot;, &quot;s2&quot;, &quot;s3&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;s0&quot;: {&quot;a&quot;: &quot;s1&quot;, &quot;b&quot;: &quot;s0&quot;}, &quot;s1&quot;: {&quot;a&quot;: &quot;s2&quot;, &quot;b&quot;: &quot;s1&quot;},
+                 &quot;s2&quot;: {&quot;a&quot;: &quot;s3&quot;, &quot;b&quot;: &quot;s2&quot;}, &quot;s3&quot;: {&quot;a&quot;: &quot;s0&quot;, &quot;b&quot;: &quot;s3&quot;}},
+    initial_state=&quot;s0&quot;, final_states={&quot;s0&quot;, &quot;s2&quot;},
+)
+
+print(redondant.is_equivalent(redondant.minimize()))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True</pre></div>
+<div class='entree'><h3>language_disjoint(other) -&gt; bool</h3><pre class='doc'>Teste si ``L(self) ∩ L(other)`` est vide.
+
+Complexité
+----------
+O(|Q1| * |Q2| * |Σ|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+from automata_extensions.fa import ExtendedDFA
+
+# DFA : nombre de « a » multiple de 3
+autre = ExtendedDFA(
+    states={&quot;0&quot;, &quot;1&quot;, &quot;2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;0&quot;: {&quot;a&quot;: &quot;1&quot;, &quot;b&quot;: &quot;0&quot;}, &quot;1&quot;: {&quot;a&quot;: &quot;2&quot;, &quot;b&quot;: &quot;1&quot;},
+                 &quot;2&quot;: {&quot;a&quot;: &quot;0&quot;, &quot;b&quot;: &quot;2&quot;}},
+    initial_state=&quot;0&quot;, final_states={&quot;0&quot;},
+)
+
+print(dfa.language_disjoint(autre))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>False</pre></div>
+<div class='entree'><h3>distinguishing_word(other)</h3><pre class='doc'>Retourne un plus court mot accepté par un seul des deux automates.
+
+Retourne
+--------
+str, tuple ou None
+    ``None`` si les langages sont égaux ; sinon un mot (chaîne si
+    les symboles sont des chaînes, sinon tuple). Le mot vide ``&quot;&quot;``
+    est un résultat possible : il faut donc comparer à ``None``.
+
+Complexité
+----------
+O(|Q1| * |Q2| * |Σ|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+from automata_extensions.fa import ExtendedDFA
+
+# DFA : nombre de « a » multiple de 3
+autre = ExtendedDFA(
+    states={&quot;0&quot;, &quot;1&quot;, &quot;2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;0&quot;: {&quot;a&quot;: &quot;1&quot;, &quot;b&quot;: &quot;0&quot;}, &quot;1&quot;: {&quot;a&quot;: &quot;2&quot;, &quot;b&quot;: &quot;1&quot;},
+                 &quot;2&quot;: {&quot;a&quot;: &quot;0&quot;, &quot;b&quot;: &quot;2&quot;}},
+    initial_state=&quot;0&quot;, final_states={&quot;0&quot;},
+)
+
+print(repr(dfa.distinguishing_word(autre)))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>&#x27;aa&#x27;</pre></div>
+<div class='entree'><h3>isomorphism(other) -&gt; Optional[Dict[Any, Any]]</h3><pre class='doc'>Cherche un isomorphisme (bijection d&#x27;états) de ``self`` vers ``other``.
+
+Un parcours simultané depuis les deux états initiaux associe les
+états un à un en suivant les mêmes symboles ; il échoue dès qu&#x27;une
+transition, un caractère final ou une association est incohérent.
+Seules les parties accessibles sont comparées : pour des automates
+accessibles (par exemple après ``trim``), c&#x27;est exactement
+l&#x27;isomorphisme.
+
+Paramètres
+----------
+other : DFA de automata-lib (ou ``ExtendedDFA``), même alphabet.
+
+Retourne
+--------
+dict ou None
+    Association ``état de self -&gt; état de other``, ou ``None``.
+
+Complexité
+----------
+O(|Q| * |Σ|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+print(dfa.isomorphism(dfa.relabeled()))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>{&#x27;e&#x27;: &#x27;q0&#x27;, &#x27;o&#x27;: &#x27;q1&#x27;}</pre></div>
+<div class='entree'><h3>is_isomorphic(other) -&gt; bool</h3><pre class='doc'>Teste si les deux automates sont isomorphes (voir
+:meth:`isomorphism`).
+
+Complexité
+----------
+O(|Q| * |Σ|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+from automata_extensions.fa import ExtendedDFA
+
+# DFA : nombre de « a » multiple de 3
+autre = ExtendedDFA(
+    states={&quot;0&quot;, &quot;1&quot;, &quot;2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;0&quot;: {&quot;a&quot;: &quot;1&quot;, &quot;b&quot;: &quot;0&quot;}, &quot;1&quot;: {&quot;a&quot;: &quot;2&quot;, &quot;b&quot;: &quot;1&quot;},
+                 &quot;2&quot;: {&quot;a&quot;: &quot;0&quot;, &quot;b&quot;: &quot;2&quot;}},
+    initial_state=&quot;0&quot;, final_states={&quot;0&quot;},
+)
+
+print(dfa.is_isomorphic(dfa.relabeled()), dfa.is_isomorphic(autre))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True False</pre></div>
+<h2>Conversions</h2>
+<div class='entree'><h3>determinize()</h3><pre class='doc'>Construit un DFA complet équivalent (construction des sous-ensembles).
+
+L&#x27;état initial est l&#x27;ε-fermeture de l&#x27;état initial. Un sous-ensemble
+est final s&#x27;il contient un état final. Seuls les sous-ensembles
+accessibles sont construits ; l&#x27;ensemble vide apparaît (comme état
+puits) s&#x27;il est atteint. Les états du résultat sont des
+``frozenset`` : utiliser :meth:`relabeled` pour des noms lisibles.
+Pour un DFA, retourne une copie.
+
+Retourne
+--------
+ExtendedDFA
+    Un DFA complet, équivalent à ``self``.
+
+Complexité
+----------
+O(2^|Q| * |Σ|) au pire (exponentiel).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedNFA
+
+# NFA : mots qui se terminent par « ab »
+nfa_ab = ExtendedNFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;a&quot;: {&quot;q0&quot;, &quot;q1&quot;}, &quot;b&quot;: {&quot;q0&quot;}}, &quot;q1&quot;: {&quot;b&quot;: {&quot;q2&quot;}}, &quot;q2&quot;: {}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;},
+)
+
+dfa = nfa_ab.determinize().relabeled()
+print(len(dfa.states), dfa.accepts_word(&quot;bab&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>3 True</pre></div>
+<div class='entree'><h3>to_dfa()</h3><pre class='doc'>Convertit en DFA (synonyme de :meth:`determinize`).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedNFA
+
+# NFA avec ε-transition (&#x27;&#x27; désigne ε) : a* b
+nfa = ExtendedNFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;&quot;: {&quot;q1&quot;}, &quot;a&quot;: {&quot;q0&quot;}}, &quot;q1&quot;: {&quot;b&quot;: {&quot;q2&quot;}}, &quot;q2&quot;: {}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;},
+)
+
+print(nfa.to_dfa().is_deterministic())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True</pre></div>
+<div class='entree'><h3>remove_epsilon_transitions()</h3><pre class='doc'>Construit un NFA équivalent sans ε-transition.
+
+Mêmes états et même état initial. Pour chaque état ``q`` et symbole
+``a`` : ``δ&#x27;(q, a) = ε-fermeture(δ(ε-fermeture(q), a))``. Un état
+devient final si son ε-fermeture contient un état final. Pour un
+DFA, retourne une copie.
+
+Complexité
+----------
+O(|Q|^2 * |Σ|) au pire.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedNFA
+
+# NFA avec ε-transition (&#x27;&#x27; désigne ε) : a* b
+nfa = ExtendedNFA(
+    states={&quot;q0&quot;, &quot;q1&quot;, &quot;q2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;q0&quot;: {&quot;&quot;: {&quot;q1&quot;}, &quot;a&quot;: {&quot;q0&quot;}}, &quot;q1&quot;: {&quot;b&quot;: {&quot;q2&quot;}}, &quot;q2&quot;: {}},
+    initial_state=&quot;q0&quot;, final_states={&quot;q2&quot;},
+)
+
+sans = nfa.remove_epsilon_transitions()
+print([t for t in sans._edges() if t[1] == &quot;&quot;], sans.accepts_word(&quot;aab&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>[] True</pre></div>
+<div class='entree'><h3>relabeled(prefix: str = q)</h3><pre class='doc'>Renomme les états ``q0, q1, ...`` dans l&#x27;ordre d&#x27;un parcours en
+largeur depuis l&#x27;état initial (états inaccessibles à la fin).
+
+Utile pour lire ou dessiner un automate dont les états sont des
+ensembles (après ``determinize``) ou des couples (après ``product``).
+Le langage est inchangé.
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+print(sorted(dfa.relabeled(prefix=&quot;s&quot;).states))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>[&#x27;s0&#x27;, &#x27;s1&#x27;]</pre></div>
+<div class='entree'><h3>is_universal() -&gt; bool</h3><pre class='doc'>Décide si le langage reconnu est Σ* (langage universel).
+
+On passe au complément (après déterminisation si nécessaire), puis on
+teste le langage vide : ``L = Σ*`` si et seulement si ``Σ* \ L = ∅``.
+
+Complexité
+----------
+O(2^|Q| * |Σ|) pour un NFA, O(|Q| * |Σ|) pour un DFA.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+print(dfa.is_universal(), dfa.language_union(dfa.complemented()).is_universal())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>False True</pre></div>
+<h2>Minimisation</h2>
+<div class='entree'><h3>distinguishable_pairs() -&gt; FrozenSet[FrozenSet[State]]</h3><pre class='doc'>Calcule les paires d&#x27;états distinguables (remplissage de table).
+
+Une paire ``{p, q}`` est marquée dès qu&#x27;un seul des deux états est
+final, puis, jusqu&#x27;à stabilité, dès qu&#x27;un symbole ``a`` mène à une
+paire déjà marquée. L&#x27;automate est complété avant le calcul : le
+puits éventuel (``sink``) peut donc apparaître dans les paires.
+
+Retourne
+--------
+frozenset de frozenset
+    Les paires ``{p, q}`` (``p != q``) distinguables.
+
+Complexité
+----------
+O(|Q|^4 * |Σ|) au pire (version pédagogique).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA non minimal (4 états) : nombre de « a » congru à 0 ou 2 modulo 4
+redondant = ExtendedDFA(
+    states={&quot;s0&quot;, &quot;s1&quot;, &quot;s2&quot;, &quot;s3&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;s0&quot;: {&quot;a&quot;: &quot;s1&quot;, &quot;b&quot;: &quot;s0&quot;}, &quot;s1&quot;: {&quot;a&quot;: &quot;s2&quot;, &quot;b&quot;: &quot;s1&quot;},
+                 &quot;s2&quot;: {&quot;a&quot;: &quot;s3&quot;, &quot;b&quot;: &quot;s2&quot;}, &quot;s3&quot;: {&quot;a&quot;: &quot;s0&quot;, &quot;b&quot;: &quot;s3&quot;}},
+    initial_state=&quot;s0&quot;, final_states={&quot;s0&quot;, &quot;s2&quot;},
+)
+
+print(sorted(map(sorted, redondant.distinguishable_pairs())))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>[[&#x27;s0&#x27;, &#x27;s1&#x27;], [&#x27;s0&#x27;, &#x27;s3&#x27;], [&#x27;s1&#x27;, &#x27;s2&#x27;], [&#x27;s2&#x27;, &#x27;s3&#x27;]]</pre></div>
+<div class='entree'><h3>equivalence_classes() -&gt; FrozenSet[FrozenSet[State]]</h3><pre class='doc'>Calcule la partition des états en classes d&#x27;équivalence.
+
+Deux états sont équivalents si aucun mot ne les distingue. Algorithme
+de Moore : on part de la partition {finals, non finals} que l&#x27;on
+raffine (deux états restent ensemble s&#x27;ils vont dans les mêmes
+classes pour chaque symbole) jusqu&#x27;à obtenir une partition stable.
+L&#x27;automate est complété avant le calcul (le puits peut apparaître).
+
+Retourne
+--------
+frozenset de frozenset
+    Les classes d&#x27;équivalence (une partition de l&#x27;ensemble d&#x27;états).
+
+Complexité
+----------
+O(|Q|^2 * |Σ|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA non minimal (4 états) : nombre de « a » congru à 0 ou 2 modulo 4
+redondant = ExtendedDFA(
+    states={&quot;s0&quot;, &quot;s1&quot;, &quot;s2&quot;, &quot;s3&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;s0&quot;: {&quot;a&quot;: &quot;s1&quot;, &quot;b&quot;: &quot;s0&quot;}, &quot;s1&quot;: {&quot;a&quot;: &quot;s2&quot;, &quot;b&quot;: &quot;s1&quot;},
+                 &quot;s2&quot;: {&quot;a&quot;: &quot;s3&quot;, &quot;b&quot;: &quot;s2&quot;}, &quot;s3&quot;: {&quot;a&quot;: &quot;s0&quot;, &quot;b&quot;: &quot;s3&quot;}},
+    initial_state=&quot;s0&quot;, final_states={&quot;s0&quot;, &quot;s2&quot;},
+)
+
+print(sorted(map(sorted, redondant.equivalence_classes())))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>[[&#x27;s0&#x27;, &#x27;s2&#x27;], [&#x27;s1&#x27;, &#x27;s3&#x27;]]</pre></div>
+<div class='entree'><h3>is_minimal() -&gt; bool</h3><pre class='doc'>Teste si le DFA est minimal.
+
+Un DFA est minimal si tous ses états sont accessibles et si chaque
+classe d&#x27;équivalence ne contient qu&#x27;un seul état. Un DFA partiel est
+examiné après complétion.
+
+Complexité
+----------
+O(|Q|^2 * |Σ|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA non minimal (4 états) : nombre de « a » congru à 0 ou 2 modulo 4
+redondant = ExtendedDFA(
+    states={&quot;s0&quot;, &quot;s1&quot;, &quot;s2&quot;, &quot;s3&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;s0&quot;: {&quot;a&quot;: &quot;s1&quot;, &quot;b&quot;: &quot;s0&quot;}, &quot;s1&quot;: {&quot;a&quot;: &quot;s2&quot;, &quot;b&quot;: &quot;s1&quot;},
+                 &quot;s2&quot;: {&quot;a&quot;: &quot;s3&quot;, &quot;b&quot;: &quot;s2&quot;}, &quot;s3&quot;: {&quot;a&quot;: &quot;s0&quot;, &quot;b&quot;: &quot;s3&quot;}},
+    initial_state=&quot;s0&quot;, final_states={&quot;s0&quot;, &quot;s2&quot;},
+)
+
+print(redondant.is_minimal(), redondant.minimize().is_minimal())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>False True</pre></div>
+<div class='entree'><h3>minimize(rename: bool = True)</h3><pre class='doc'>Construit le DFA minimal complet équivalent.
+
+1. complétion (puits) ; 2. suppression des états inaccessibles ;
+3. fusion des états équivalents (classes de :meth:`equivalence_classes`).
+
+Paramètres
+----------
+rename : si vrai, les états sont nommés ``q0, q1, ...`` ; sinon ce
+    sont les classes d&#x27;équivalence (``frozenset`` d&#x27;anciens états).
+
+Retourne
+--------
+ExtendedDFA
+    Un DFA complet minimal, reconnaissant le même langage.
+
+Complexité
+----------
+O(|Q|^2 * |Σ|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA non minimal (4 états) : nombre de « a » congru à 0 ou 2 modulo 4
+redondant = ExtendedDFA(
+    states={&quot;s0&quot;, &quot;s1&quot;, &quot;s2&quot;, &quot;s3&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;s0&quot;: {&quot;a&quot;: &quot;s1&quot;, &quot;b&quot;: &quot;s0&quot;}, &quot;s1&quot;: {&quot;a&quot;: &quot;s2&quot;, &quot;b&quot;: &quot;s1&quot;},
+                 &quot;s2&quot;: {&quot;a&quot;: &quot;s3&quot;, &quot;b&quot;: &quot;s2&quot;}, &quot;s3&quot;: {&quot;a&quot;: &quot;s0&quot;, &quot;b&quot;: &quot;s3&quot;}},
+    initial_state=&quot;s0&quot;, final_states={&quot;s0&quot;, &quot;s2&quot;},
+)
+
+minimal = redondant.minimize()
+print(len(redondant.states), &quot;-&gt;&quot;, len(minimal.states))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>4 -&gt; 2</pre></div>
+<h2>Opérations sur les langages</h2>
+<div class='entree'><h3>language_union(other)</h3><pre class='doc'>Construit un automate pour ``L(self) ∪ L(other)``.
+
+- Deux DFA : produit cartésien (résultat : ``ExtendedDFA``).
+- Sinon : nouvel état initial avec deux ε-transitions vers les états
+  initiaux des opérandes (résultat : ``ExtendedNFA``).
+
+Lève ``ValueError`` si les alphabets diffèrent.
+
+Complexité
+----------
+O(|Q1| * |Q2| * |Σ|) pour le produit, O(|Q1| + |Q2|) sinon.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+from automata_extensions.fa import ExtendedDFA
+
+# DFA : nombre de « a » multiple de 3
+autre = ExtendedDFA(
+    states={&quot;0&quot;, &quot;1&quot;, &quot;2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;0&quot;: {&quot;a&quot;: &quot;1&quot;, &quot;b&quot;: &quot;0&quot;}, &quot;1&quot;: {&quot;a&quot;: &quot;2&quot;, &quot;b&quot;: &quot;1&quot;},
+                 &quot;2&quot;: {&quot;a&quot;: &quot;0&quot;, &quot;b&quot;: &quot;2&quot;}},
+    initial_state=&quot;0&quot;, final_states={&quot;0&quot;},
+)
+
+print(dfa.language_union(autre).accepts_word(&quot;aaa&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True</pre></div>
+<div class='entree'><h3>language_intersection(other)</h3><pre class='doc'>Construit un DFA pour ``L(self) ∩ L(other)`` (produit cartésien).
+
+Un NFA est d&#x27;abord déterminisé.
+
+Complexité
+----------
+O(|Q1| * |Q2| * |Σ|) pour deux DFA (exponentiel si un NFA intervient).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+from automata_extensions.fa import ExtendedDFA
+
+# DFA : nombre de « a » multiple de 3
+autre = ExtendedDFA(
+    states={&quot;0&quot;, &quot;1&quot;, &quot;2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;0&quot;: {&quot;a&quot;: &quot;1&quot;, &quot;b&quot;: &quot;0&quot;}, &quot;1&quot;: {&quot;a&quot;: &quot;2&quot;, &quot;b&quot;: &quot;1&quot;},
+                 &quot;2&quot;: {&quot;a&quot;: &quot;0&quot;, &quot;b&quot;: &quot;2&quot;}},
+    initial_state=&quot;0&quot;, final_states={&quot;0&quot;},
+)
+
+print(dfa.language_intersection(autre).accepts_word(&quot;aaaaaa&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True</pre></div>
+<div class='entree'><h3>language_difference(other)</h3><pre class='doc'>Construit un DFA pour ``L(self) \ L(other)``.
+
+Intersection avec le complément ; un NFA est d&#x27;abord déterminisé.
+
+Complexité
+----------
+O(|Q1| * |Q2| * |Σ|) pour deux DFA (exponentiel si un NFA intervient).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+from automata_extensions.fa import ExtendedDFA
+
+# DFA : nombre de « a » multiple de 3
+autre = ExtendedDFA(
+    states={&quot;0&quot;, &quot;1&quot;, &quot;2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;0&quot;: {&quot;a&quot;: &quot;1&quot;, &quot;b&quot;: &quot;0&quot;}, &quot;1&quot;: {&quot;a&quot;: &quot;2&quot;, &quot;b&quot;: &quot;1&quot;},
+                 &quot;2&quot;: {&quot;a&quot;: &quot;0&quot;, &quot;b&quot;: &quot;2&quot;}},
+    initial_state=&quot;0&quot;, final_states={&quot;0&quot;},
+)
+
+print(dfa.language_difference(autre).accepts_word(&quot;aaaaaa&quot;), dfa.language_difference(autre).accepts_word(&quot;aa&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>False True</pre></div>
+<div class='entree'><h3>language_concatenation(other)</h3><pre class='doc'>Construit un NFA pour ``L(self) · L(other)``.
+
+Des ε-transitions relient chaque état final de ``self`` à l&#x27;état
+initial de ``other``. Les états sont étiquetés ``(0, q)`` et
+``(1, q)``.
+
+Complexité
+----------
+O(|Q1| + |Q2| + |E1| + |E2|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+from automata_extensions.fa import ExtendedDFA
+
+# DFA : nombre de « a » multiple de 3
+autre = ExtendedDFA(
+    states={&quot;0&quot;, &quot;1&quot;, &quot;2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;0&quot;: {&quot;a&quot;: &quot;1&quot;, &quot;b&quot;: &quot;0&quot;}, &quot;1&quot;: {&quot;a&quot;: &quot;2&quot;, &quot;b&quot;: &quot;1&quot;},
+                 &quot;2&quot;: {&quot;a&quot;: &quot;0&quot;, &quot;b&quot;: &quot;2&quot;}},
+    initial_state=&quot;0&quot;, final_states={&quot;0&quot;},
+)
+
+print(dfa.language_concatenation(autre).accepts_word(&quot;aaa&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True</pre></div>
+<div class='entree'><h3>language_star()</h3><pre class='doc'>Construit un NFA pour ``L(self)*``.
+
+Un nouvel état, à la fois initial et final (il accepte le mot vide),
+mène à l&#x27;ancien état initial par une ε-transition ; chaque ancien
+état final y revient par une ε-transition.
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : nombre de « a » multiple de 3
+autre = ExtendedDFA(
+    states={&quot;0&quot;, &quot;1&quot;, &quot;2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;0&quot;: {&quot;a&quot;: &quot;1&quot;, &quot;b&quot;: &quot;0&quot;}, &quot;1&quot;: {&quot;a&quot;: &quot;2&quot;, &quot;b&quot;: &quot;1&quot;},
+                 &quot;2&quot;: {&quot;a&quot;: &quot;0&quot;, &quot;b&quot;: &quot;2&quot;}},
+    initial_state=&quot;0&quot;, final_states={&quot;0&quot;},
+)
+
+print(autre.language_star().accepts_word(&quot;aaabaaa&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True</pre></div>
+<div class='entree'><h3>left_quotient_by_word(word: Sequence[Any])</h3><pre class='doc'>Construit l&#x27;automate de ``u⁻¹L = {w | u·w ∈ L}``.
+
+On lit ``u`` depuis l&#x27;état initial : les états atteints deviennent
+les nouveaux états initiaux. Pour un DFA, le résultat est un DFA
+restreint aux états accessibles (langage vide si la lecture bloque).
+Pour un NFA, un nouvel état initial est relié par ε aux états
+atteints.
+
+Lève ``ValueError`` si ``word`` contient un symbole hors alphabet.
+
+Complexité
+----------
+O(|word| * (|Q| + |E|))</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+q = dfa.left_quotient_by_word(&quot;a&quot;)        # {w | aw ∈ L}
+print(q.accepts_word(&quot;a&quot;), q.accepts_word(&quot;&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True False</pre></div>
+<div class='entree'><h3>right_quotient_by_word(word: Sequence[Any])</h3><pre class='doc'>Construit l&#x27;automate de ``L u⁻¹ = {w | w·u ∈ L}``.
+
+Mêmes états et mêmes transitions ; un état devient final si la
+lecture de ``u`` depuis cet état atteint un état final.
+
+Lève ``ValueError`` si ``word`` contient un symbole hors alphabet.
+
+Complexité
+----------
+O(|Q| * |word| * (|Q| + |E|))</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+q = dfa.right_quotient_by_word(&quot;a&quot;)       # {w | wa ∈ L}
+print(q.accepts_word(&quot;a&quot;), q.accepts_word(&quot;&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True False</pre></div>
+<h2>Automate vers expression régulière</h2>
+<div class='entree'><h3>state_elimination_steps(order: Optional[Sequence] = None) -&gt; List[Tuple[object, Dict[Tuple[object, object], Regex]]]</h3><pre class='doc'>Étapes de l&#x27;élimination d&#x27;états.
+
+Retourne une liste de couples ``(état éliminé, étiquettes)`` ;
+``étiquettes`` associe ``(source, cible)`` à l&#x27;expression de l&#x27;arc
+après l&#x27;élimination. Le premier élément (état ``None``) donne le
+graphe de départ, avec un état initial ``&quot;ini&quot;`` et un état final
+``&quot;fin&quot;`` ajoutés (noms modifiés s&#x27;ils existent déjà).
+
+``order`` donne l&#x27;ordre d&#x27;élimination (par défaut : ordre trié des
+états). Il doit contenir chaque état exactement une fois.
+
+Complexité : O(n³) opérations sur les expressions.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+for etat, arcs in dfa.state_elimination_steps():
+    print(etat, {k: str(v) for k, v in arcs.items()})</pre><div class='etiquette'>Sortie</div><pre class='sortie'>None {(&#x27;e&#x27;, &#x27;o&#x27;): &#x27;a&#x27;, (&#x27;e&#x27;, &#x27;e&#x27;): &#x27;b&#x27;, (&#x27;o&#x27;, &#x27;e&#x27;): &#x27;a&#x27;, (&#x27;o&#x27;, &#x27;o&#x27;): &#x27;b&#x27;, (&#x27;ini&#x27;, &#x27;e&#x27;): &#x27;ε&#x27;, (&#x27;e&#x27;, &#x27;fin&#x27;): &#x27;ε&#x27;}
+e {(&#x27;o&#x27;, &#x27;o&#x27;): &#x27;b|ab*a&#x27;, (&#x27;o&#x27;, &#x27;fin&#x27;): &#x27;ab*&#x27;, (&#x27;ini&#x27;, &#x27;o&#x27;): &#x27;b*a&#x27;, (&#x27;ini&#x27;, &#x27;fin&#x27;): &#x27;b*&#x27;}
+o {(&#x27;ini&#x27;, &#x27;fin&#x27;): &#x27;b*|b*a(b|ab*a)*ab*&#x27;}</pre></div>
+<div class='entree'><h3>regex_by_state_elimination(order: Optional[Sequence] = None) -&gt; Regex</h3><pre class='doc'>Expression régulière de ``L(self)`` par élimination d&#x27;états.
+
+Fonctionne pour un DFA et pour un NFA avec ε-transitions.
+
+Exemple : le DFA des mots avec un nombre pair de ``a`` donne une
+expression équivalente à ``b*(ab*ab*)*``.
+
+Complexité : O(n³) opérations sur les expressions ; la taille du
+résultat peut être exponentielle dans le pire cas.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+print(dfa.regex_by_state_elimination())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>b*|b*a(b|ab*a)*ab*</pre></div>
+<div class='entree'><h3>equation_system() -&gt; System</h3><pre class='doc'>Système d&#x27;équations de l&#x27;automate.
+
+Pour chaque état ``q`` : ``X_q = Σ_{(q,a,p)} a·X_p | b_q`` avec
+``b_q = ε`` si ``q`` est final et ``∅`` sinon. ``X_q`` est le langage
+reconnu à partir de ``q``. Retourne ``{q: (coefficients, constante)}``
+où ``coefficients[p]`` est l&#x27;union des étiquettes des arcs ``q → p``.
+
+Complexité : O(|Q| + |δ|).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+for etat, (coefs, const) in dfa.equation_system().items():
+    print(etat, {k: str(v) for k, v in coefs.items()}, str(const))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>e {&#x27;o&#x27;: &#x27;a&#x27;, &#x27;e&#x27;: &#x27;b&#x27;} ε
+o {&#x27;e&#x27;: &#x27;a&#x27;, &#x27;o&#x27;: &#x27;b&#x27;} ∅</pre></div>
+<div class='entree'><h3>regex_by_arden(order: Optional[Sequence] = None) -&gt; Regex</h3><pre class='doc'>Expression régulière de ``L(self)`` en résolvant le système
+d&#x27;équations avec le lemme d&#x27;Arden (``X = A X | B ⇒ X = A* B``).
+
+``order`` : ordre de résolution des inconnues (par défaut l&#x27;ordre
+trié des états).
+
+Complexité : O(n³) opérations sur les expressions.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+print(dfa.regex_by_arden())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>b*|b*a(b|ab*a)*ab*</pre></div>
+<h2>Grammaires, Myhill-Nerode, monoïde</h2>
+<div class='entree'><h3>to_grammar()</h3><pre class='doc'>Grammaire linéaire à droite équivalente (``RegularGrammar``).
+
+Une variable par état : ``q -a-&gt; p`` donne ``Q → aP`` (ou ``Q → P``
+pour une ε-transition) et chaque état final ``q`` donne ``Q → ε``.
+La variable de départ est ``S``.
+
+Complexité : O(|Q| + |δ|).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+print(dfa.to_grammar())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>S -&gt; aA | bS | ε
+A -&gt; aS | bA</pre></div>
+<div class='entree'><h3>residual_automaton()</h3><pre class='doc'>Automate des résiduels : DFA minimal complet dont chaque état est
+nommé par le plus court mot ``u`` qui l&#x27;atteint (``ε`` pour le mot
+vide) ; l&#x27;état ``u`` représente le résiduel ``u⁻¹L``.
+
+Les mots sont comparés par longueur puis ordre alphabétique. Un état
+est final si son résiduel contient ``ε``.
+
+Complexité : O(|Q|² × |Σ|) (minimisation).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA non minimal (4 états) : nombre de « a » congru à 0 ou 2 modulo 4
+redondant = ExtendedDFA(
+    states={&quot;s0&quot;, &quot;s1&quot;, &quot;s2&quot;, &quot;s3&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;s0&quot;: {&quot;a&quot;: &quot;s1&quot;, &quot;b&quot;: &quot;s0&quot;}, &quot;s1&quot;: {&quot;a&quot;: &quot;s2&quot;, &quot;b&quot;: &quot;s1&quot;},
+                 &quot;s2&quot;: {&quot;a&quot;: &quot;s3&quot;, &quot;b&quot;: &quot;s2&quot;}, &quot;s3&quot;: {&quot;a&quot;: &quot;s0&quot;, &quot;b&quot;: &quot;s3&quot;}},
+    initial_state=&quot;s0&quot;, final_states={&quot;s0&quot;, &quot;s2&quot;},
+)
+
+print(sorted(redondant.residual_automaton().states))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>[&#x27;a&#x27;, &#x27;ε&#x27;]</pre></div>
+<div class='entree'><h3>nerode_representatives() -&gt; Tuple[str, ...]</h3><pre class='doc'>Plus courts représentants des classes de Myhill-Nerode, triés par
+longueur puis ordre alphabétique (le mot vide s&#x27;écrit ``&quot;&quot;``).
+
+Complexité : O(|Q|² × |Σ|).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : nombre de « a » multiple de 3
+autre = ExtendedDFA(
+    states={&quot;0&quot;, &quot;1&quot;, &quot;2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;0&quot;: {&quot;a&quot;: &quot;1&quot;, &quot;b&quot;: &quot;0&quot;}, &quot;1&quot;: {&quot;a&quot;: &quot;2&quot;, &quot;b&quot;: &quot;1&quot;},
+                 &quot;2&quot;: {&quot;a&quot;: &quot;0&quot;, &quot;b&quot;: &quot;2&quot;}},
+    initial_state=&quot;0&quot;, final_states={&quot;0&quot;},
+)
+
+print(autre.nerode_representatives())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>(&#x27;&#x27;, &#x27;a&#x27;, &#x27;aa&#x27;)</pre></div>
+<div class='entree'><h3>nerode_index() -&gt; int</h3><pre class='doc'>Nombre de classes de Myhill-Nerode (indice de la congruence).
+
+Il est fini si et seulement si le langage est régulier ; c&#x27;est le
+nombre d&#x27;états du DFA minimal complet.
+
+Complexité : O(|Q|² × |Σ|).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA non minimal (4 états) : nombre de « a » congru à 0 ou 2 modulo 4
+redondant = ExtendedDFA(
+    states={&quot;s0&quot;, &quot;s1&quot;, &quot;s2&quot;, &quot;s3&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;s0&quot;: {&quot;a&quot;: &quot;s1&quot;, &quot;b&quot;: &quot;s0&quot;}, &quot;s1&quot;: {&quot;a&quot;: &quot;s2&quot;, &quot;b&quot;: &quot;s1&quot;},
+                 &quot;s2&quot;: {&quot;a&quot;: &quot;s3&quot;, &quot;b&quot;: &quot;s2&quot;}, &quot;s3&quot;: {&quot;a&quot;: &quot;s0&quot;, &quot;b&quot;: &quot;s3&quot;}},
+    initial_state=&quot;s0&quot;, final_states={&quot;s0&quot;, &quot;s2&quot;},
+)
+
+print(redondant.nerode_index())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>2</pre></div>
+<div class='entree'><h3>residual_of(word: str) -&gt; str</h3><pre class='doc'>Représentant (plus court mot) de la classe de ``word`` : le
+résiduel ``word⁻¹L`` est celui de ce représentant.
+
+Complexité : O(|Q|² × |Σ| + |word|).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : nombre de « a » multiple de 3
+autre = ExtendedDFA(
+    states={&quot;0&quot;, &quot;1&quot;, &quot;2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;0&quot;: {&quot;a&quot;: &quot;1&quot;, &quot;b&quot;: &quot;0&quot;}, &quot;1&quot;: {&quot;a&quot;: &quot;2&quot;, &quot;b&quot;: &quot;1&quot;},
+                 &quot;2&quot;: {&quot;a&quot;: &quot;0&quot;, &quot;b&quot;: &quot;2&quot;}},
+    initial_state=&quot;0&quot;, final_states={&quot;0&quot;},
+)
+
+print(repr(autre.residual_of(&quot;aaaa&quot;)))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>&#x27;a&#x27;</pre></div>
+<div class='entree'><h3>nerode_equivalent(u: str, v: str) -&gt; bool</h3><pre class='doc'>Teste ``u ≡_L v`` : pour tout ``z``, ``uz ∈ L ⇔ vz ∈ L``.
+
+Complexité : O(|Q|² × |Σ| + |u| + |v|).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : nombre de « a » multiple de 3
+autre = ExtendedDFA(
+    states={&quot;0&quot;, &quot;1&quot;, &quot;2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;0&quot;: {&quot;a&quot;: &quot;1&quot;, &quot;b&quot;: &quot;0&quot;}, &quot;1&quot;: {&quot;a&quot;: &quot;2&quot;, &quot;b&quot;: &quot;1&quot;},
+                 &quot;2&quot;: {&quot;a&quot;: &quot;0&quot;, &quot;b&quot;: &quot;2&quot;}},
+    initial_state=&quot;0&quot;, final_states={&quot;0&quot;},
+)
+
+print(autre.nerode_equivalent(&quot;aaa&quot;, &quot;&quot;), autre.nerode_equivalent(&quot;a&quot;, &quot;aa&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True False</pre></div>
+<div class='entree'><h3>nerode_classes() -&gt; Dict[str, Regex]</h3><pre class='doc'>Classes de Myhill-Nerode sous forme d&#x27;expressions régulières.
+
+Retourne ``{représentant: expression}`` : l&#x27;expression décrit
+l&#x27;ensemble des mots ``w`` avec ``w ≡_L représentant``. Ces classes
+partitionnent ``Σ*``.
+
+Complexité : O(|Q|⁴) (une élimination d&#x27;états par classe).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : nombre de « a » multiple de 3
+autre = ExtendedDFA(
+    states={&quot;0&quot;, &quot;1&quot;, &quot;2&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;0&quot;: {&quot;a&quot;: &quot;1&quot;, &quot;b&quot;: &quot;0&quot;}, &quot;1&quot;: {&quot;a&quot;: &quot;2&quot;, &quot;b&quot;: &quot;1&quot;},
+                 &quot;2&quot;: {&quot;a&quot;: &quot;0&quot;, &quot;b&quot;: &quot;2&quot;}},
+    initial_state=&quot;0&quot;, final_states={&quot;0&quot;},
+)
+
+for rep, expr in autre.nerode_classes().items():
+    print(repr(rep), &quot;-&gt;&quot;, expr)</pre><div class='etiquette'>Sortie</div><pre class='sortie'>&#x27;&#x27; -&gt; (b|ab*ab*a)*
+&#x27;a&#x27; -&gt; (b|ab*ab*a)*ab*
+&#x27;aa&#x27; -&gt; (b|ab*ab*a)*ab*ab*</pre></div>
+<div class='entree'><h3>syntactic_monoid()</h3><pre class='doc'>Monoïde syntaxique de ``L(self)`` (``SyntacticMonoid``).
+
+Construit comme monoïde de transition du DFA minimal complet.
+
+Complexité : O(taille du monoïde × |Q| × |Σ|), la taille pouvant
+atteindre ``|Q|^|Q|``.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+monoide = dfa.syntactic_monoid()
+print(monoide.size, monoide.elements)</pre><div class='etiquette'>Sortie</div><pre class='sortie'>2 (&#x27;&#x27;, &#x27;a&#x27;)</pre></div>
+<h2>Visualisation</h2>
+<div class='entree'><h3>to_dot(rankdir: str = LR) -&gt; str</h3><pre class='doc'>Génère la description Graphviz (langage DOT) de l&#x27;automate.
+
+Les états finaux sont doublement cerclés ; une flèche entrante
+marque l&#x27;état initial ; les transitions parallèles sont fusionnées
+(``a,b``) et ε est affiché ``ε``.
+
+Paramètres
+----------
+rankdir : orientation du graphe (``&quot;LR&quot;`` de gauche à droite, ``&quot;TB&quot;``
+    de haut en bas).
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+print(dfa.to_dot())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>digraph automate {
+  rankdir=LR;
+  node [shape=circle, fontname=&quot;Helvetica&quot;];
+  edge [fontname=&quot;Helvetica&quot;];
+  start [shape=point, label=&quot;&quot;];
+  n0 [label=&quot;e&quot;, shape=doublecircle];
+  n1 [label=&quot;o&quot;, shape=circle];
+  start -&gt; n0;
+  n0 -&gt; n0 [label=&quot;b&quot;];
+  n0 -&gt; n1 [label=&quot;a&quot;];
+  n1 -&gt; n0 [label=&quot;a&quot;];
+  n1 -&gt; n1 [label=&quot;b&quot;];
+}</pre></div>
+<div class='entree'><h3>to_svg() -&gt; str</h3><pre class='doc'>Génère un dessin SVG autonome de l&#x27;automate (sans Graphviz).
+
+Placement en couches par distance depuis l&#x27;état initial. Pour un
+rendu de meilleure qualité, utiliser :meth:`render` avec Graphviz.
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+print(dfa.to_svg()[:120], &quot;...&quot;)</pre><div class='etiquette'>Sortie</div><pre class='sortie'>&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; width=&quot;256&quot; height=&quot;144&quot; viewBox=&quot;10 -9 256 144&quot; font-family=&quot;Helvetica, Arial,  ...</pre></div>
+<div class='entree'><h3>to_tikz(standalone: bool = False) -&gt; str</h3><pre class='doc'>Génère le code TikZ (bibliothèque ``automata``) de l&#x27;automate.
+
+Paramètres
+----------
+standalone : si vrai, produit un document LaTeX complet, compilable
+    tel quel avec ``pdflatex`` ; sinon, seulement l&#x27;environnement
+    ``tikzpicture`` (il faut alors charger
+    ``\usetikzlibrary{automata,positioning}``).
+
+Complexité
+----------
+O(|Q| + |E|)</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+print(dfa.to_tikz()[:200], &quot;...&quot;)</pre><div class='etiquette'>Sortie</div><pre class='sortie'>\begin{tikzpicture}[-&gt;,&gt;=stealth&#x27;,shorten &gt;=1pt,auto,semithick,every state/.style={minimum size=0.9cm}]
+  \node[state,initial,accepting] (s0) at (0.0,-0.0) {e};
+  \node[state] (s1) at (3.0,-0.0) {o};
+ ...</pre></div>
+<div class='entree'><h3>render(path, format: Optional[str] = None) -&gt; Path</h3><pre class='doc'>Produit une image avec Graphviz (``svg``, ``png`` ou ``pdf``).
+
+Nécessite la commande ``dot`` (Windows : ``winget install
+Graphviz.Graphviz``, puis redémarrer le terminal).
+
+Paramètres
+----------
+path : fichier de sortie.
+format : format Graphviz ; par défaut l&#x27;extension du fichier.
+
+Lève
+----
+RuntimeError
+    Si Graphviz est introuvable ou échoue.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+try:
+    print(dfa.render(&quot;automate.png&quot;))     # nécessite Graphviz (commande « dot »)
+except RuntimeError as erreur:
+    print(&quot;Graphviz absent :&quot;, str(erreur)[:40], &quot;...&quot;)</pre><div class='etiquette'>Sortie</div><pre class='sortie'>automate.png</pre></div>
+<div class='entree'><h3>save(path) -&gt; Path</h3><pre class='doc'>Enregistre l&#x27;automate selon l&#x27;extension du fichier.
+
+``.svg`` (Python pur), ``.dot``, ``.tex`` ou ``.tikz`` (document
+LaTeX complet), ``.png`` et ``.pdf`` (via Graphviz).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+print(dfa.save(&quot;automate.svg&quot;))           # .svg, .dot, .tex, .png ou .pdf</pre><div class='etiquette'>Sortie</div><pre class='sortie'>automate.svg</pre></div>
+<h2>Expressions régulières</h2>
+<div class='entree'><h3>parse(text: str) -&gt; &quot;Regex&quot;</h3><pre class='doc'>Analyse ``text`` et retourne l&#x27;expression correspondante.
+
+&gt;&gt;&gt; Regex.parse(&quot;(a|b)*ab&quot;)
+Regex(&#x27;(a|b)*ab&#x27;)
+
+Lève ``ValueError`` si la syntaxe est incorrecte.
+
+Complexité : O(n) pour une chaîne de n caractères.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.regex import Regex
+
+print(repr(Regex.parse(&quot;a(b|c)*&quot;)))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>Regex(&#x27;a(b|c)*&#x27;)</pre></div>
+<div class='entree'><h3>nullable() -&gt; bool</h3><pre class='doc'>Indique si le mot vide appartient au langage (``ε ∈ L(r)``).
+
+Complexité : O(taille de l&#x27;expression).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.regex import Regex
+
+r = Regex.parse(&quot;(a|b)*ab&quot;)
+
+print(r.nullable(), Regex.parse(&quot;a*&quot;).nullable())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>False True</pre></div>
+<div class='entree'><h3>alphabet() -&gt; FrozenSet[str]</h3><pre class='doc'>Ensemble des symboles qui apparaissent dans l&#x27;expression.
+
+Complexité : O(taille de l&#x27;expression).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.regex import Regex
+
+r = Regex.parse(&quot;(a|b)*ab&quot;)
+
+print(sorted(r.alphabet()))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>[&#x27;a&#x27;, &#x27;b&#x27;]</pre></div>
+<div class='entree'><h3>size() -&gt; int</h3><pre class='doc'>Nombre de nœuds de l&#x27;arbre syntaxique.
+
+Complexité : O(taille de l&#x27;expression).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.regex import Regex
+
+r = Regex.parse(&quot;(a|b)*ab&quot;)
+
+print(r.size())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>8</pre></div>
+<div class='entree'><h3>derivative(symbol: str) -&gt; &quot;Regex&quot;</h3><pre class='doc'>Dérivée de Brzozowski : ``a⁻¹L = {w | aw ∈ L}``.
+
+Règles : ``∂a(∅)=∂a(ε)=∅``, ``∂a(a)=ε``, ``∂a(b)=∅``,
+``∂a(r|s)=∂a(r)|∂a(s)``, ``∂a(rs)=∂a(r)s | ν(r)∂a(s)``,
+``∂a(r*)=∂a(r)r*`` (``ν(r)=ε`` si r est nullable, ``∅`` sinon).
+
+Complexité : O(taille de l&#x27;expression) avant normalisation.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.regex import Regex
+
+r = Regex.parse(&quot;(a|b)*ab&quot;)
+
+print(r.derivative(&quot;a&quot;), &quot;|&quot;, r.derivative(&quot;b&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>b|(a|b)*ab | (a|b)*ab</pre></div>
+<div class='entree'><h3>derivative_word(word: str) -&gt; &quot;Regex&quot;</h3><pre class='doc'>Dérivée par un mot : ``∂ε(r)=r`` et ``∂aw(r)=∂w(∂a(r))``.
+
+Complexité : O(|word| × taille de l&#x27;expression).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.regex import Regex
+
+r = Regex.parse(&quot;(a|b)*ab&quot;)
+
+print(r.derivative_word(&quot;ab&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>ε|(a|b)*ab</pre></div>
+<div class='entree'><h3>matches(word: str) -&gt; bool</h3><pre class='doc'>Teste si ``word ∈ L(r)`` par dérivations successives.
+
+``w ∈ L(r)`` si et seulement si ``∂w(r)`` est nullable.
+
+Complexité : O(|word| × taille de l&#x27;expression).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.regex import Regex
+
+r = Regex.parse(&quot;(a|b)*ab&quot;)
+
+print(r.matches(&quot;aab&quot;), r.matches(&quot;aba&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True False</pre></div>
+<div class='entree'><h3>to_nfa(alphabet: Optional[Iterable[str]] = None)</h3><pre class='doc'>Construction de Thompson : ``ExtendedNFA`` avec ε-transitions.
+
+Chaque opérateur ajoute un nombre constant d&#x27;états : l&#x27;automate a au
+plus ``2 × taille`` états et un seul état final. ``alphabet`` doit
+contenir les symboles de l&#x27;expression (par défaut : exactement ceux-ci).
+
+Complexité : O(taille de l&#x27;expression).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.regex import Regex
+
+r = Regex.parse(&quot;(a|b)*ab&quot;)
+
+nfa = r.to_nfa()                  # construction de Thompson
+print(len(nfa.states), nfa.accepts_word(&quot;bab&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>16 True</pre></div>
+<div class='entree'><h3>brzozowski_automaton(alphabet: Optional[Iterable[str]] = None)</h3><pre class='doc'>Automate de Brzozowski : ``ExtendedDFA`` complet dont les états
+sont les dérivées de l&#x27;expression.
+
+L&#x27;état initial est ``r`` elle-même ; ``δ(s, a) = ∂a(s)`` ; un état est
+final s&#x27;il est nullable. Les états sont nommés par l&#x27;écriture de la
+dérivée (l&#x27;état puits s&#x27;appelle ``∅``).
+
+Complexité : O(k × |Σ| × taille) où k est le nombre de dérivées
+distinctes (fini grâce à la normalisation).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.regex import Regex
+
+r = Regex.parse(&quot;(a|b)*ab&quot;)
+
+dfa = r.brzozowski_automaton()
+print(sorted(dfa.states))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>[&#x27;(a|b)*ab&#x27;, &#x27;b|(a|b)*ab&#x27;, &#x27;ε|(a|b)*ab&#x27;]</pre></div>
+<div class='entree'><h3>union(left: Regex, right: Regex) -&gt; Regex</h3><pre class='doc'>Union normalisée : ``∅`` neutre, doublons supprimés, termes triés.
+
+Complexité : O(k log k) pour k termes.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.regex import Regex, union
+
+print(union(Regex.parse(&quot;b&quot;), Regex.parse(&quot;a|b&quot;)))   # normalisée : a|b</pre><div class='etiquette'>Sortie</div><pre class='sortie'>a|b</pre></div>
+<div class='entree'><h3>concat(left: Regex, right: Regex) -&gt; Regex</h3><pre class='doc'>Concaténation normalisée : ``ε`` neutre, ``∅`` absorbant, associée à
+droite.
+
+Complexité : O(k) pour k facteurs.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.regex import Regex, concat
+
+print(concat(Regex.parse(&quot;ε&quot;), Regex.parse(&quot;ab&quot;)))   # ε est neutre : ab</pre><div class='etiquette'>Sortie</div><pre class='sortie'>ab</pre></div>
+<div class='entree'><h3>star(inner: Regex) -&gt; Regex</h3><pre class='doc'>Étoile normalisée : ``∅* = ε* = ε`` et ``(r*)* = r*``.
+
+Complexité : O(1).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.regex import Regex, star
+
+print(star(star(Regex.parse(&quot;a&quot;))))                  # (a*)* = a*</pre><div class='etiquette'>Sortie</div><pre class='sortie'>a*</pre></div>
+<div class='entree'><h3>symbol(char: str) -&gt; Regex</h3><pre class='doc'>Expression réduite à un symbole.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.regex import symbol
+
+print(symbol(&quot;a&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>a</pre></div>
+<div class='entree'><h3>union_all(terms: Iterable[Regex]) -&gt; Regex</h3><pre class='doc'>Union d&#x27;une famille d&#x27;expressions (``∅`` si elle est vide).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.regex import Regex, union_all
+
+print(union_all(Regex.parse(t) for t in [&quot;c&quot;, &quot;a&quot;, &quot;b&quot;]))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>a|b|c</pre></div>
+<div class='entree'><h3>word_regex(word: str) -&gt; Regex</h3><pre class='doc'>Expression qui reconnaît exactement ``word`` (``ε`` si vide).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.regex import word_regex
+
+print(word_regex(&quot;abba&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>abba</pre></div>
+<div class='entree'><h3>arden_lemma(a: Regex, b: Regex) -&gt; Regex</h3><pre class='doc'>Lemme d&#x27;Arden : la plus petite solution de ``X = a·X | b`` est ``a*·b``.
+
+Elle est unique si ``a`` n&#x27;est pas nullable (``ε ∉ L(a)``).
+
+Complexité : O(1) (construction de l&#x27;expression).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.regex import Regex, arden_lemma
+
+# plus petite solution de X = a X | b
+print(arden_lemma(Regex.parse(&quot;a&quot;), Regex.parse(&quot;b&quot;)))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>a*b</pre></div>
+<h2>Grammaires régulières</h2>
+<div class='entree'><h3>from_text(text: str) -&gt; &quot;RegularGrammar&quot;</h3><pre class='doc'>Construit une grammaire depuis un texte, une ligne par variable ::
+
+    S -&gt; aS | bA | ε
+    A -&gt; b
+
+La première ligne donne la variable de départ. Les variables sont les
+membres gauches ; tout autre caractère est un terminal (``ε`` et ``&amp;``
+désignent le mot vide). ``-&gt;`` ou ``→`` séparent les deux membres.
+
+Complexité : O(taille du texte).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.grammar import RegularGrammar
+
+g = RegularGrammar.from_text(&quot;S -&gt; aS | b&quot;)
+print(g)</pre><div class='etiquette'>Sortie</div><pre class='sortie'>S -&gt; aS | b</pre></div>
+<div class='entree'><h3>RegularGrammar</h3><pre class='doc'>Grammaire linéaire à droite immuable.
+
+Paramètres
+----------
+productions : ``{variable: [corps, ...]}`` où un corps est une chaîne
+    (``&quot;aS&quot;``, ``&quot;b&quot;``, ``&quot;ε&quot;``) ou un couple ``(mot, variable|None)``.
+start : variable de départ.
+terminals : alphabet (par défaut : terminaux apparaissant dans les règles).
+
+Lève ``ValueError`` si une règle n&#x27;est pas linéaire à droite.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.grammar import RegularGrammar
+
+g = RegularGrammar({&quot;S&quot;: [&quot;aS&quot;, &quot;bA&quot;], &quot;A&quot;: [&quot;a&quot;, &quot;ε&quot;]}, start=&quot;S&quot;)
+print(g.generates(&quot;aba&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True</pre></div>
+<div class='entree'><h3>variables() -&gt; FrozenSet[str]</h3><pre class='doc'>Ensemble des variables.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.grammar import RegularGrammar
+
+g = RegularGrammar.from_text(&quot;&quot;&quot;
+S -&gt; aS | bA | ε
+A -&gt; bA | a
+&quot;&quot;&quot;)
+
+print(sorted(g.variables))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>[&#x27;A&#x27;, &#x27;S&#x27;]</pre></div>
+<div class='entree'><h3>terminals() -&gt; FrozenSet[str]</h3><pre class='doc'>Alphabet des terminaux.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.grammar import RegularGrammar
+
+g = RegularGrammar.from_text(&quot;&quot;&quot;
+S -&gt; aS | bA | ε
+A -&gt; bA | a
+&quot;&quot;&quot;)
+
+print(sorted(g.terminals))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>[&#x27;a&#x27;, &#x27;b&#x27;]</pre></div>
+<div class='entree'><h3>start() -&gt; str</h3><pre class='doc'>Variable de départ.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.grammar import RegularGrammar
+
+g = RegularGrammar.from_text(&quot;&quot;&quot;
+S -&gt; aS | bA | ε
+A -&gt; bA | a
+&quot;&quot;&quot;)
+
+print(g.start)</pre><div class='etiquette'>Sortie</div><pre class='sortie'>S</pre></div>
+<div class='entree'><h3>productions() -&gt; Dict[str, FrozenSet[Production]]</h3><pre class='doc'>Copie de la table ``variable -&gt; ensemble de règles``.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.grammar import RegularGrammar
+
+g = RegularGrammar.from_text(&quot;&quot;&quot;
+S -&gt; aS | bA | ε
+A -&gt; bA | a
+&quot;&quot;&quot;)
+
+print(sorted(g.productions[&quot;S&quot;]))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>[(&#x27;&#x27;, None), (&#x27;a&#x27;, &#x27;S&#x27;), (&#x27;b&#x27;, &#x27;A&#x27;)]</pre></div>
+<div class='entree'><h3>to_nfa()</h3><pre class='doc'>Automate fini équivalent (``ExtendedNFA``).
+
+Un état par variable plus un état final unique ``&quot;FIN&quot;`` : la règle
+``A → a1…ak B`` devient un chemin ``A -a1-&gt; … -ak-&gt; B`` (états
+intermédiaires ajoutés) ; ``A → w`` mène à ``FIN`` ; ``A → ε`` est
+une ε-transition vers ``FIN`` ; ``A → B`` une ε-transition vers ``B``.
+
+Complexité : O(taille de la grammaire).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.grammar import RegularGrammar
+
+g = RegularGrammar.from_text(&quot;&quot;&quot;
+S -&gt; aS | bA | ε
+A -&gt; bA | a
+&quot;&quot;&quot;)
+
+print(g.to_nfa().accepts_word(&quot;aba&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True</pre></div>
+<div class='entree'><h3>to_dfa()</h3><pre class='doc'>DFA minimal complet du langage engendré.
+
+Complexité : exponentielle au pire (déterminisation).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.grammar import RegularGrammar
+
+g = RegularGrammar.from_text(&quot;&quot;&quot;
+S -&gt; aS | bA | ε
+A -&gt; bA | a
+&quot;&quot;&quot;)
+
+print(len(g.to_dfa().states))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>4</pre></div>
+<div class='entree'><h3>to_regex()</h3><pre class='doc'>Expression régulière du langage engendré (lemme d&#x27;Arden).
+
+Complexité : O(n³) opérations sur les expressions.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.grammar import RegularGrammar
+
+g = RegularGrammar.from_text(&quot;&quot;&quot;
+S -&gt; aS | bA | ε
+A -&gt; bA | a
+&quot;&quot;&quot;)
+
+print(g.to_regex())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>a*(ε|bb*a)</pre></div>
+<div class='entree'><h3>derivation_steps(word: str) -&gt; Optional[List[Tuple[str, Production]]]</h3><pre class='doc'>Plus courte dérivation de ``word`` : liste de ``(variable, règle)``.
+
+Recherche en largeur sur les couples (variable, position dans le mot).
+Retourne ``None`` si ``word`` n&#x27;est pas engendré.
+
+Complexité : O(|word| × |variables| × |règles|).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.grammar import RegularGrammar
+
+g = RegularGrammar.from_text(&quot;&quot;&quot;
+S -&gt; aS | bA | ε
+A -&gt; bA | a
+&quot;&quot;&quot;)
+
+print(g.derivation_steps(&quot;ba&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>[(&#x27;S&#x27;, (&#x27;b&#x27;, &#x27;A&#x27;)), (&#x27;A&#x27;, (&#x27;a&#x27;, None))]</pre></div>
+<div class='entree'><h3>generates(word: str) -&gt; bool</h3><pre class='doc'>Indique si ``word`` appartient au langage de la grammaire.
+
+Complexité : O(|word| × |variables| × |règles|).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.grammar import RegularGrammar
+
+g = RegularGrammar.from_text(&quot;&quot;&quot;
+S -&gt; aS | bA | ε
+A -&gt; bA | a
+&quot;&quot;&quot;)
+
+print(g.generates(&quot;aba&quot;), g.generates(&quot;bb&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True False</pre></div>
+<div class='entree'><h3>derivation(word: str) -&gt; Optional[List[str]]</h3><pre class='doc'>Dérivation gauche : formes de phrase successives de ``S`` à ``word``.
+
+Exemple : ``[&quot;S&quot;, &quot;aS&quot;, &quot;abA&quot;, &quot;abb&quot;]``. ``None`` si ``word`` n&#x27;est
+pas engendré.
+
+Complexité : O(|word| × |variables| × |règles|).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.grammar import RegularGrammar
+
+g = RegularGrammar.from_text(&quot;&quot;&quot;
+S -&gt; aS | bA | ε
+A -&gt; bA | a
+&quot;&quot;&quot;)
+
+print(g.derivation(&quot;aba&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>[&#x27;S&#x27;, &#x27;aS&#x27;, &#x27;abA&#x27;, &#x27;aba&#x27;]</pre></div>
+<div class='entree'><h3>derivation_tree(word: str) -&gt; Optional[Tree]</h3><pre class='doc'>Arbre de dérivation de ``word`` (``None`` si non engendré).
+
+Chaque nœud interne est une variable dont les fils sont les terminaux
+de la règle puis, s&#x27;il y en a une, la variable suivante ; une règle
+``A → ε`` a pour unique fils la feuille ``ε``.
+
+Complexité : O(|word| × |variables| × |règles|).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.grammar import RegularGrammar
+
+g = RegularGrammar.from_text(&quot;&quot;&quot;
+S -&gt; aS | bA | ε
+A -&gt; bA | a
+&quot;&quot;&quot;)
+
+print(g.derivation_tree(&quot;ba&quot;).to_text())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>S
+├── b
+└── A
+    └── a</pre></div>
+<div class='entree'><h3>yield_word() -&gt; str</h3><pre class='doc'>Mot lu sur les feuilles, de gauche à droite (``ε`` ignoré).
+
+Complexité : O(nombre de nœuds).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.grammar import RegularGrammar
+
+g = RegularGrammar.from_text(&quot;&quot;&quot;
+S -&gt; aS | bA | ε
+A -&gt; bA | a
+&quot;&quot;&quot;)
+
+print(g.derivation_tree(&quot;aba&quot;).yield_word())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>aba</pre></div>
+<div class='entree'><h3>depth() -&gt; int</h3><pre class='doc'>Hauteur de l&#x27;arbre (une feuille seule a la hauteur 0).
+
+Complexité : O(nombre de nœuds).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.grammar import RegularGrammar
+
+g = RegularGrammar.from_text(&quot;&quot;&quot;
+S -&gt; aS | bA | ε
+A -&gt; bA | a
+&quot;&quot;&quot;)
+
+print(g.derivation_tree(&quot;aba&quot;).depth())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>3</pre></div>
+<div class='entree'><h3>to_text() -&gt; str</h3><pre class='doc'>Dessin de l&#x27;arbre en texte (caractères ``├──`` et ``└──``).
+
+Complexité : O(nombre de nœuds).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.grammar import RegularGrammar
+
+g = RegularGrammar.from_text(&quot;&quot;&quot;
+S -&gt; aS | bA | ε
+A -&gt; bA | a
+&quot;&quot;&quot;)
+
+print(g.derivation_tree(&quot;aba&quot;).to_text())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>S
+├── a
+└── S
+    ├── b
+    └── A
+        └── a</pre></div>
+<div class='entree'><h3>to_dot() -&gt; str</h3><pre class='doc'>Description Graphviz (DOT) de l&#x27;arbre.
+
+Complexité : O(nombre de nœuds).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.grammar import RegularGrammar
+
+g = RegularGrammar.from_text(&quot;&quot;&quot;
+S -&gt; aS | bA | ε
+A -&gt; bA | a
+&quot;&quot;&quot;)
+
+print(g.derivation_tree(&quot;ba&quot;).to_dot())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>digraph arbre {
+  node [shape=plaintext];
+  n0 [label=&quot;S&quot;];
+  n1 [label=&quot;b&quot;];
+  n0 -&gt; n1;
+  n2 [label=&quot;A&quot;];
+  n3 [label=&quot;a&quot;];
+  n2 -&gt; n3;
+  n0 -&gt; n2;
+}</pre></div>
+<h2>Morphismes</h2>
+<div class='entree'><h3>Morphism</h3><pre class='doc'>Morphisme immuable défini par ``{lettre: image}``.
+
+&gt;&gt;&gt; h = Morphism({&quot;a&quot;: &quot;01&quot;, &quot;b&quot;: &quot;&quot;})
+&gt;&gt;&gt; h.apply(&quot;abab&quot;)
+&#x27;0101&#x27;</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.morphism import Morphism
+
+h = Morphism({&quot;a&quot;: &quot;01&quot;, &quot;b&quot;: &quot;&quot;})
+print(h.apply(&quot;abab&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>0101</pre></div>
+<div class='entree'><h3>images() -&gt; Dict[str, str]</h3><pre class='doc'>Copie de la table ``lettre -&gt; image``.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.morphism import Morphism
+
+h = Morphism({&quot;a&quot;: &quot;01&quot;, &quot;b&quot;: &quot;1&quot;})
+
+print(h.images)</pre><div class='etiquette'>Sortie</div><pre class='sortie'>{&#x27;a&#x27;: &#x27;01&#x27;, &#x27;b&#x27;: &#x27;1&#x27;}</pre></div>
+<div class='entree'><h3>source_alphabet() -&gt; FrozenSet[str]</h3><pre class='doc'>Alphabet de départ (les lettres définies).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.morphism import Morphism
+
+h = Morphism({&quot;a&quot;: &quot;01&quot;, &quot;b&quot;: &quot;1&quot;})
+
+print(sorted(h.source_alphabet))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>[&#x27;a&#x27;, &#x27;b&#x27;]</pre></div>
+<div class='entree'><h3>target_alphabet() -&gt; FrozenSet[str]</h3><pre class='doc'>Lettres qui apparaissent dans les images.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.morphism import Morphism
+
+h = Morphism({&quot;a&quot;: &quot;01&quot;, &quot;b&quot;: &quot;1&quot;})
+
+print(sorted(h.target_alphabet))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>[&#x27;0&#x27;, &#x27;1&#x27;]</pre></div>
+<div class='entree'><h3>apply(word: str) -&gt; str</h3><pre class='doc'>Image d&#x27;un mot. Lève ``ValueError`` pour une lettre inconnue.
+
+Complexité : O(|image|).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.morphism import Morphism
+
+h = Morphism({&quot;a&quot;: &quot;01&quot;, &quot;b&quot;: &quot;1&quot;})
+
+print(h.apply(&quot;abba&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>011101</pre></div>
+<div class='entree'><h3>compose(other: &quot;Morphism&quot;) -&gt; &quot;Morphism&quot;</h3><pre class='doc'>Composé ``self ∘ other`` : ``w ↦ self(other(w))``.
+
+Complexité : O(|alphabet| × taille des images).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.morphism import Morphism
+
+h = Morphism({&quot;a&quot;: &quot;01&quot;, &quot;b&quot;: &quot;1&quot;})
+
+g = Morphism({&quot;0&quot;: &quot;x&quot;, &quot;1&quot;: &quot;yy&quot;})
+print(g.compose(h).images)          # g ∘ h</pre><div class='etiquette'>Sortie</div><pre class='sortie'>{&#x27;a&#x27;: &#x27;xyy&#x27;, &#x27;b&#x27;: &#x27;yy&#x27;}</pre></div>
+<div class='entree'><h3>is_epsilon_free() -&gt; bool</h3><pre class='doc'>Vrai si aucune lettre n&#x27;a pour image le mot vide.
+
+Complexité : O(|alphabet|).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.morphism import Morphism
+
+h = Morphism({&quot;a&quot;: &quot;01&quot;, &quot;b&quot;: &quot;1&quot;})
+
+print(h.is_epsilon_free(), Morphism({&quot;a&quot;: &quot;&quot;}).is_epsilon_free())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True False</pre></div>
+<div class='entree'><h3>image(automaton, target_alphabet: Optional[Iterable[str]] = None)</h3><pre class='doc'>Automate (``ExtendedNFA``) pour ``h(L)`` ; ``automaton`` reconnaît ``L``.
+
+Chaque transition ``p -a-&gt; q`` est remplacée par un chemin qui épelle
+``h(a)`` (une ε-transition si ``h(a) = ε``). Les lettres de
+l&#x27;automate doivent être définies par le morphisme.
+
+Complexité : O(|δ| × taille maximale d&#x27;une image).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.morphism import Morphism
+
+h = Morphism({&quot;a&quot;: &quot;01&quot;, &quot;b&quot;: &quot;1&quot;})
+
+from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+image = h.image(dfa)                # h(L)
+print(image.accepts_word(h.apply(&quot;aa&quot;)), image.accepts_word(&quot;01&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True False</pre></div>
+<div class='entree'><h3>inverse_image(automaton)</h3><pre class='doc'>DFA complet pour ``h⁻¹(L) = {w | h(w) ∈ L}``, sur l&#x27;alphabet source.
+
+L&#x27;automate est d&#x27;abord déterminisé (complet) ; puis ``δ&#x27;(q, a)``
+est l&#x27;état atteint en lisant ``h(a)`` depuis ``q``. Même ensemble
+d&#x27;états, mêmes états finaux. Les lettres des images doivent
+appartenir à l&#x27;alphabet de ``automaton``.
+
+Complexité : O(|Q| × |alphabet source| × taille maximale d&#x27;une image),
+plus le coût de la déterminisation si l&#x27;automate est un NFA.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.morphism import Morphism
+
+h = Morphism({&quot;a&quot;: &quot;01&quot;, &quot;b&quot;: &quot;1&quot;})
+
+from automata_extensions.regex import Regex
+
+r = Regex.parse(&quot;(a|b)*ab&quot;)
+
+dfa = Regex.parse(&quot;(01|1)*&quot;).brzozowski_automaton({&quot;0&quot;, &quot;1&quot;})
+inverse = h.inverse_image(dfa)      # h⁻¹(L)
+print(inverse.accepts_word(&quot;ab&quot;))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True</pre></div>
+<h2>Monoïde syntaxique</h2>
+<div class='entree'><h3>elements() -&gt; Tuple[str, ...]</h3><pre class='doc'>Représentants des éléments, par longueur puis ordre alphabétique.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+monoide = dfa.syntactic_monoid()
+
+print(monoide.elements)</pre><div class='etiquette'>Sortie</div><pre class='sortie'>(&#x27;&#x27;, &#x27;a&#x27;)</pre></div>
+<div class='entree'><h3>size() -&gt; int</h3><pre class='doc'>Nombre d&#x27;éléments du monoïde.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+monoide = dfa.syntactic_monoid()
+
+print(monoide.size)</pre><div class='etiquette'>Sortie</div><pre class='sortie'>2</pre></div>
+<div class='entree'><h3>identity() -&gt; str</h3><pre class='doc'>Représentant de l&#x27;élément neutre (le mot vide).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+monoide = dfa.syntactic_monoid()
+
+print(repr(monoide.identity))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>&#x27;&#x27;</pre></div>
+<div class='entree'><h3>element_of(word: str) -&gt; str</h3><pre class='doc'>Représentant de la classe de ``word``.
+
+Complexité : O(|word| × |Q|).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+monoide = dfa.syntactic_monoid()
+
+print(repr(monoide.element_of(&quot;abab&quot;)))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>&#x27;&#x27;</pre></div>
+<div class='entree'><h3>multiply(u: str, v: str) -&gt; str</h3><pre class='doc'>Représentant de la classe de ``uv``.
+
+Complexité : O((|u| + |v|) × |Q|).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+monoide = dfa.syntactic_monoid()
+
+print(repr(monoide.multiply(&quot;a&quot;, &quot;a&quot;)))</pre><div class='etiquette'>Sortie</div><pre class='sortie'>&#x27;&#x27;</pre></div>
+<div class='entree'><h3>multiplication_table() -&gt; Dict[Tuple[str, str], str]</h3><pre class='doc'>Table complète ``(x, y) ↦ x·y`` sur les représentants.
+
+Complexité : O(size² × |Q|).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+monoide = dfa.syntactic_monoid()
+
+print(monoide.multiplication_table())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>{(&#x27;&#x27;, &#x27;&#x27;): &#x27;&#x27;, (&#x27;&#x27;, &#x27;a&#x27;): &#x27;a&#x27;, (&#x27;a&#x27;, &#x27;&#x27;): &#x27;a&#x27;, (&#x27;a&#x27;, &#x27;a&#x27;): &#x27;&#x27;}</pre></div>
+<div class='entree'><h3>is_commutative() -&gt; bool</h3><pre class='doc'>Vrai si ``xy = yx`` pour tous les éléments.
+
+Complexité : O(size² × |Q|).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+monoide = dfa.syntactic_monoid()
+
+print(monoide.is_commutative())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>True</pre></div>
+<div class='entree'><h3>idempotents() -&gt; FrozenSet[str]</h3><pre class='doc'>Éléments ``e`` tels que ``ee = e``.
+
+Complexité : O(size × |Q|).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+monoide = dfa.syntactic_monoid()
+
+print(monoide.idempotents())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>frozenset({&#x27;&#x27;})</pre></div>
+<div class='entree'><h3>zero()</h3><pre class='doc'>Élément absorbant ``0`` (``0x = x0 = 0``), ou ``None`` s&#x27;il n&#x27;y en a pas.
+
+Complexité : O(size² × |Q|).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+monoide = dfa.syntactic_monoid()
+
+print(monoide.zero())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>None</pre></div>
+<div class='entree'><h3>is_aperiodic() -&gt; bool</h3><pre class='doc'>Vrai si chaque ``x`` vérifie ``x^k = x^(k+1)`` pour un ``k``.
+
+Par le théorème de Schützenberger, le langage est alors sans étoile
+(définissable avec union, complément et concaténation, sans étoile).
+
+Complexité : O(size² × |Q|) au pire.</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+monoide = dfa.syntactic_monoid()
+
+print(monoide.is_aperiodic())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>False</pre></div>
+<div class='entree'><h3>accepting_elements() -&gt; FrozenSet[str]</h3><pre class='doc'>Image syntaxique de ``L`` : éléments dont les mots sont dans ``L``.
+
+Complexité : O(size).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+monoide = dfa.syntactic_monoid()
+
+print(monoide.accepting_elements())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>frozenset({&#x27;&#x27;})</pre></div>
+<div class='entree'><h3>to_text() -&gt; str</h3><pre class='doc'>Table de multiplication en texte (ε pour le neutre).
+
+Complexité : O(size² × |Q|).</pre><div class='etiquette'>Exemple</div><pre>from automata_extensions.fa import ExtendedDFA
+
+# DFA : mots sur {a, b} avec un nombre pair de « a »
+dfa = ExtendedDFA(
+    states={&quot;e&quot;, &quot;o&quot;}, input_symbols={&quot;a&quot;, &quot;b&quot;},
+    transitions={&quot;e&quot;: {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;e&quot;}, &quot;o&quot;: {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;o&quot;}},
+    initial_state=&quot;e&quot;, final_states={&quot;e&quot;},
+)
+
+monoide = dfa.syntactic_monoid()
+
+print(monoide.to_text())</pre><div class='etiquette'>Sortie</div><pre class='sortie'>· ε a 
+ε ε a 
+a a ε </pre></div>
+<p><i>131 entrées documentées.</i></p></body></html>
