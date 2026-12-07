@@ -17,6 +17,7 @@ from automata.fa.nfa import NFA
 
 from .mixins.analyse import AnalyseMixin
 from .mixins.conversions import ConversionMixin
+from .mixins.expressions import ExpressionMixin
 from .mixins.langages import LanguageMixin
 from .mixins.minimisation import MinimisationMixin
 from .mixins.operations import OperationsMixin
@@ -37,6 +38,7 @@ class ExtendedFA(
     ConversionMixin,
     MinimisationMixin,
     LanguageMixin,
+    ExpressionMixin,
     VisualisationMixin,
     FA,
 ):

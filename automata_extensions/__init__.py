@@ -6,3 +6,5 @@ Utilisation ::
 """
 
 __version__ = "0.1.0"
+
+from .regex import Regex  # noqa: E402,F401  (expressions régulières)
